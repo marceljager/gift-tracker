@@ -385,7 +385,7 @@ export function PersonHero({
   // one name: it rides up with the scroll and shrinks into the middle of the sticky row
   const nameY = useTransform(progress, (p) => p * dy);
   const nameScale = useTransform(progress, (p) => 1 + p * (scale - 1));
-  // the photo goes soft as it turns into the row's background; the slight zoom hides the blurred edges
+  // the doodle goes soft as it turns into the row's background; the photo only fades and zooms, since a blur redrawn every frame on a full-width photo made scrolling lag
   const photoBlur = useTransform(progress, (p) => `blur(${p * 18}px)`);
   const photoScale = useTransform(progress, (p) => 1 + p * 0.15);
   const camera = useTransform(progress, [0, 0.4], [1, 0]);
@@ -445,7 +445,7 @@ export function PersonHero({
             <motion.img
               src={person.photo}
               alt=""
-              style={{ filter: photoBlur, scale: photoScale, opacity: photoFade }}
+              style={{ scale: photoScale, opacity: photoFade }}
               className="absolute inset-0 size-full max-w-none object-cover"
             />
             {/* darkens the top under the buttons and the bottom under the name, so both read over any photo */}
