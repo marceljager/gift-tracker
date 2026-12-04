@@ -250,7 +250,7 @@ export function Welcome({
   const t = useT();
   const days = daysLeft(countdown);
   return (
-    <section className="mx-auto flex min-h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))] max-w-xl flex-col items-center justify-center gap-6 text-center">
+    <section className="mx-auto flex min-h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))] duo-open:min-h-[calc(100dvh-1.5rem)] max-w-xl flex-col items-center justify-center gap-6 text-center">
       <span className="relative">
         <GiftDoodle aria-hidden className="rough size-24 -rotate-6 animate-float motion-reduce:animate-none" />
         <Sparkle aria-hidden className="rough absolute -top-1 -right-6 size-5 animate-twinkle text-highlight motion-reduce:animate-none" />

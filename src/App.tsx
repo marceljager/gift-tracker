@@ -55,8 +55,9 @@ import {
 } from "@/components/naive";
 import { load, save, totals, type Gift, type Person } from "@/lib/gifts";
 
+// on the open Duo the vertical nav covers the right 74pt (64pt bar + 10pt inset), so content keeps 90pt clear there
 const wrap =
-  "mx-auto w-full max-w-[1440px] px-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:px-14";
+  "mx-auto w-full max-w-[1440px] px-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:px-14 duo-open:pr-[90px]!";
 
 // The app restores each screen's scroll itself; the browser's own restore on back would scroll the leaving page first.
 history.scrollRestoration = "manual";
