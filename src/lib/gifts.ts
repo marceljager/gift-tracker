@@ -1,5 +1,4 @@
 import type { Dict } from './i18n.ts'
-import { SAMPLE } from './sample.ts'
 
 export const STEPS = ['idea', 'bought', 'received'] as const
 export type Step = (typeof STEPS)[number]
@@ -30,15 +29,18 @@ export const nextStep = (gift: Pick<Gift, 'step'>): Step | undefined => STEPS[ST
 export const stepWord = (t: Dict, step: Step, craft?: boolean) =>
   craft && step === 'bought' ? t.stepCrafted : { idea: t.stepIdea, bought: t.stepBought, received: t.stepReceived }[step]
 
-export type Person = { id: string; name: string; photo?: string; gifts: Gift[] }
+/** face: the drawn face picked for someone without a photo; unset, it comes from the id */
+export type Person = { id: string; name: string; photo?: string; face?: number; gifts: Gift[] }
 
 const KEY = 'christmas-list:v1'
+
+const SAMPLE_IDS = new Set(['mama', 'tata', 'ondra', 'babi', 'klara', 'petr', 'eliska', 'jirka', 'lucka'])
 
 export function load(): Person[] {
   try {
     const data = JSON.parse(localStorage.getItem(KEY) ?? '[]')
-    // shortcut: an empty list shows the dummy people; remove src/lib/sample.ts use once real data is in
-    return Array.isArray(data) && data.length ? data : SAMPLE
+    // early versions saved a dummy list (these fixed ids) on first open; real people get random ids, so drop just those
+    return Array.isArray(data) ? data.filter((p: Person) => !SAMPLE_IDS.has(p.id)) : []
   } catch {
     return []
   }
@@ -48,15 +50,22 @@ export function save(people: Person[]) {
   localStorage.setItem(KEY, JSON.stringify(people))
 }
 
-/** A picked image as a small square JPEG data URL (center crop, 256px), so many fit in localStorage. */
+// sharp enough for the full-width hero on a 3x phone, still ~100 KB, so a family's worth fits in localStorage
+// shortcut: ~40 photos fill localStorage's 5 MB and save() then throws; move photos to IndexedDB if lists grow that big
+const PHOTO_SIZE = 960
+
+/** A picked image as a square JPEG data URL (center crop), never upscaled past the source. */
 export async function toPhoto(file: File): Promise<string> {
   const image = await createImageBitmap(file)
   const side = Math.min(image.width, image.height)
+  const size = Math.min(PHOTO_SIZE, side)
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 256
-  canvas.getContext('2d')!.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 256, 256)
+  canvas.width = canvas.height = size
+  const context = canvas.getContext('2d')!
+  context.imageSmoothingQuality = 'high'
+  context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, size, size)
   image.close()
-  return canvas.toDataURL('image/jpeg', 0.82)
+  return canvas.toDataURL('image/jpeg', 0.85)
 }
 
 /** Only our own JPEG data URLs are shown, whatever ends up in storage. */

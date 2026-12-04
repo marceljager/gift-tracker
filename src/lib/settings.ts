@@ -1,10 +1,12 @@
+import { createContext, useContext } from 'react'
 import { LANGS, defaultLang, type Lang } from './i18n.ts'
 
 export const THEMES = ['berry', 'night', 'christmas'] as const
 export type Theme = (typeof THEMES)[number]
 
 /** countdown: the day the countdown runs to, as YYYY-MM-DD; none means Christmas Eve this year */
-export type Settings = { theme: Theme; lang: Lang; countdown?: string }
+/** prices: off hides every price and all spending, without deleting prices already entered */
+export type Settings = { theme: Theme; lang: Lang; countdown?: string; prices: boolean }
 
 const KEY = 'christmas-list:settings'
 const DAY = /^\d{4}-\d{2}-\d{2}$/
@@ -16,11 +18,16 @@ export function loadSettings(): Settings {
       theme: THEMES.includes(data.theme) ? data.theme : 'berry',
       lang: LANGS.includes(data.lang) ? data.lang : defaultLang(),
       countdown: DAY.test(data.countdown) ? data.countdown : undefined,
+      prices: data.prices !== false,
     }
   } catch {
-    return { theme: 'berry', lang: defaultLang() }
+    return { theme: 'berry', lang: defaultLang(), prices: true }
   }
 }
+
+/** Whether prices are shown; every price and spending view reads this. */
+export const PricesContext = createContext(true)
+export const usePrices = () => useContext(PricesContext)
 
 export const saveSettings = (settings: Settings) => localStorage.setItem(KEY, JSON.stringify(settings))
 

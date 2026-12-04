@@ -7,6 +7,7 @@ import { useT } from "@/lib/i18n";
 import {
   BagDoodle,
   GiftDoodle,
+  PersonPlusDoodle,
   TreeDoodle,
   PiggyDoodle,
   Sparkle,
@@ -40,7 +41,8 @@ export function Progress({
           {t.stillToBuy}
         </p>
       </div>
-      <GiftDoodle className="rough absolute right-4 bottom-[5.25rem] -z-10 size-28 -rotate-6 animate-float text-paper motion-reduce:animate-none md:right-10 md:size-40" />
+      {/* on the hero block the gift takes the action colour, so in Christmas a green box sits on the red */}
+      <GiftDoodle className="rough absolute right-4 bottom-[5.25rem] -z-10 size-28 -rotate-6 animate-float text-paper [--highlight:var(--orange)] motion-reduce:animate-none md:right-10 md:size-40" />
       <Sparkle className="rough absolute right-36 bottom-36 -z-10 size-5 animate-twinkle text-paper/70 motion-reduce:animate-none md:right-56" />
       {/* same as the countdown: both trimmed to the baseline, the one-line label sits on the number's baseline */}
       <div className="flex items-end gap-3">
@@ -93,7 +95,7 @@ export function Money({ spent, planned }: { spent: number; planned: number }) {
   if (!planned) return null;
   const left = planned - spent;
   return (
-    <div className="col-span-2 flex flex-col gap-3 rounded-[24px] bg-panel px-5 py-4 tabular-nums md:rounded-[28px] md:px-6">
+    <div className="col-span-2 flex flex-col gap-3 rounded-[24px] bg-panel card-edge px-5 py-4 tabular-nums md:rounded-[28px] md:px-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <p className="flex items-center gap-2">
           <PiggyDoodle className="rough-sm size-7 self-center" />
@@ -140,7 +142,7 @@ export function Overview({
     >
       {lead && (
         <div
-          className={`flex flex-col justify-between gap-6 rounded-[24px] bg-panel p-6 md:rounded-[28px] md:p-8 ${
+          className={`flex flex-col justify-between gap-6 rounded-[24px] bg-panel card-edge p-6 md:rounded-[28px] md:p-8 ${
             stats ? "md:row-span-2" : "md:col-span-3"
           }`}
         >
@@ -183,7 +185,7 @@ export function Countdown({ countdown }: { countdown?: string }) {
   // the strip covers the last 24 days: passed days fill in, today is the orange one
   const passed = Math.max(0, 24 - days - 1);
   return (
-    <div className="col-span-2 flex flex-col gap-3 rounded-[28px] bg-panel p-5 md:p-6">
+    <div className="col-span-2 flex flex-col gap-3 rounded-[28px] bg-panel card-edge p-5 md:p-6">
       {/* both trimmed to the baseline, so the one-line label sits on the number's baseline */}
       <div className="flex items-end gap-2.5">
         <p className="display text-[3rem] leading-none tabular-nums [text-box:trim-both_cap_alphabetic]">
@@ -217,7 +219,7 @@ export function Countdown({ countdown }: { countdown?: string }) {
             <span
               className={`block size-full rounded-[4px] ${
                 i < passed
-                  ? "bg-ink/80"
+                  ? "bg-past"
                   : i === passed && days < 24
                     ? "animate-beat bg-orange motion-reduce:animate-none"
                     : "bg-ink/12"
@@ -226,6 +228,46 @@ export function Countdown({ countdown }: { countdown?: string }) {
           </motion.li>
         ))}
       </ol>
+    </div>
+  );
+}
+
+/**
+ * The home screen before anyone is on the list: no card, just the clock and the question straight on the canvas,
+ * and the one action, centred in the space above the nav bar.
+ */
+export function Welcome({ onAdd, countdown }: { onAdd: () => void; countdown?: string }) {
+  const t = useT();
+  const days = daysLeft(countdown);
+  return (
+    <section className="mx-auto flex min-h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))] max-w-xl flex-col items-center justify-center gap-6 text-center">
+      <span className="relative">
+        <GiftDoodle aria-hidden className="rough size-24 -rotate-6 animate-float motion-reduce:animate-none" />
+        <Sparkle aria-hidden className="rough absolute -top-1 -right-6 size-5 animate-twinkle text-highlight motion-reduce:animate-none" />
+      </span>
+      <h2 className="display text-[3.5rem] leading-[0.94] text-balance">
+        {days !== null && (
+          <span className="block text-highlight">{days === 0 ? t.today : t.daysLeft(days)}.</span>
+        )}
+        {t.leadQuestion}
+      </h2>
+      <p className="max-w-xs text-balance text-muted-foreground">{t.welcomeBody}</p>
+      <button type="button" onClick={onAdd} className="capsule pop bg-orange text-paper">
+        <PersonPlusDoodle className="rough-sm size-6" /> {t.addPerson}
+      </button>
+    </section>
+  );
+}
+
+/** An empty page: the picture, then the words, centred in the space between the page title and the nav bar, like the empty home. */
+export function EmptyState({ Icon, title, body }: { Icon: typeof GiftDoodle; title?: string; body: string }) {
+  return (
+    <div className="flex min-h-[calc(100dvh-16rem-env(safe-area-inset-bottom))] flex-col items-center justify-center gap-4 text-center">
+      <Icon aria-hidden className="rough size-16 text-ink" />
+      <div className="flex flex-col items-center gap-1">
+        {title && <p className="font-medium">{title}</p>}
+        <p className="max-w-xs text-balance text-muted-foreground">{body}</p>
+      </div>
     </div>
   );
 }

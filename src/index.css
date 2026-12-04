@@ -30,6 +30,7 @@
     }
 }
 @custom-variant night (&:where([data-theme="night"] *));
+@custom-variant christmas (&:where([data-theme="christmas"] *));
 
 @theme inline {
     --font-sans: 'DM Sans Variable', -apple-system, system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -40,6 +41,11 @@
     --color-panel: var(--panel);
     --color-paper: var(--paper);
     --color-orange: var(--orange);
+    /* titles (ink in every theme for now) and the warm highlight in drawings and the welcome line; Christmas turns the highlight red while its actions are green */
+    --color-title: var(--title);
+    --color-highlight: var(--highlight);
+    /* the countdown's passed days */
+    --color-past: var(--past);
     --color-violet: var(--violet);
     --color-gold: var(--gold);
     --color-sidebar-ring: var(--sidebar-ring);
@@ -95,6 +101,9 @@
     --gold: #ff385c;
     --muted-ink: #55524f;
     --danger: #c23a00;
+    --title: var(--ink);
+    --highlight: var(--orange);
+    --past: color-mix(in oklab, var(--ink) 80%, transparent);
 
     --background: var(--canvas);
     --foreground: var(--ink);
@@ -117,18 +126,49 @@
     --radius: 1rem;
 }
 
-/* Classic Christmas (paletadecolores.org): white, red #C8102E, dark red #8B0000, green #1E5631, gold #D4AF37.
-   Red takes the action role, green the hero block, gold the hand-drawn accents; ink is a pine near-black. */
+/* Christmas: holly #226f54, red #da2c38, mint #87c38f, a white canvas.
+   Holly takes the action role (buttons, the +, highlights), red the hero block and the Received step,
+   mint the drawn accents. Text stays a near-black; panels are white. */
 [data-theme="christmas"] {
-    --ink: #10241a;
-    --canvas: #efe9df;
+    --ink: #161a17;
+    --canvas: #ffffff;
     --panel: #ffffff;
     --paper: #ffffff;
-    --orange: #c8102e;
-    --violet: #1e5631;
-    --gold: #d4af37;
-    --muted-ink: #5b5249;
-    --danger: #8b0000;
+    --orange: #226f54;
+    --violet: #da2c38;
+    --gold: #87c38f;
+    --muted-ink: #5b5f59;
+    --highlight: #da2c38;
+    --past: #164a38;
+    /* every border: the light dashed grey the cards use */
+    --line: color-mix(in oklab, var(--ink) 22%, transparent);
+    --danger: #a3161f;
+}
+
+/* Snow only falls in the Christmas theme, and never with reduced motion. */
+.snowfall {
+    display: none;
+}
+[data-theme="christmas"] .snowfall {
+    display: block;
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-theme="christmas"] .snowfall {
+        display: none;
+    }
+}
+@keyframes snowfall {
+    from { transform: translate(0, -2vh); }
+    to { transform: translate(var(--drift), 105vh); }
+}
+
+/* Christmas cards are white on a white canvas, so they get a light dashed edge to sit apart,
+   and every other border (dotted buttons, fields, list rules) takes the same light grey. */
+[data-theme="christmas"] .card-edge {
+    border: 1.5px dashed var(--line);
+}
+[data-theme="christmas"] :is(.dotted, .border-ink, .border-ink\/40) {
+    border-color: var(--line);
 }
 
 /* Night: the Berry palette with the light and dark roles swapped. Ink is now the light text and paper the dark,
@@ -257,7 +297,28 @@
   font-size: 1rem;
   line-height: 1.25;
   white-space: nowrap;
-  transition: background-color 0.1s cubic-bezier(0.44, 0, 0.56, 1), color 0.1s cubic-bezier(0.44, 0, 0.56, 1);
+  transition: background-color 0.1s cubic-bezier(0.44, 0, 0.56, 1), color 0.1s cubic-bezier(0.44, 0, 0.56, 1),
+    scale 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease-out;
+}
+/* The hover for every coloured action: it grows a touch and glows in the accent, then squishes on press.
+   It never changes colour (black on the Night canvas made buttons vanish). Uses `scale`, so it stacks with Motion's transform. */
+@utility pop {
+  transition: background-color 0.1s cubic-bezier(0.44, 0, 0.56, 1), color 0.1s cubic-bezier(0.44, 0, 0.56, 1),
+    scale 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease-out;
+  &:hover:not(:disabled) {
+    scale: 1.04;
+    box-shadow: 0 8px 20px -6px var(--orange);
+  }
+  &:active:not(:disabled) {
+    scale: 0.95;
+    transition-duration: 0.08s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:hover:not(:disabled),
+    &:active:not(:disabled) {
+      scale: none;
+    }
+  }
 }
 /* Scrollable drawers fade out at the edge that still has more to scroll; nothing to scroll, no fade. */
 @property --fade-top { syntax: '<length>'; inherits: false; initial-value: 0px; }

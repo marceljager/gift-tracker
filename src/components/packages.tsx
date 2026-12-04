@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Textarea } from "@/components/ui/textarea";
+import { EmptyState } from "@/components/overview";
 import {
   ArrowUpRightDoodle as ArrowUpRight,
   BoxDoodle,
@@ -34,11 +35,7 @@ export function Packages({
   const t = useT();
   if (!parcels.length)
     return (
-      <div className="flex flex-col items-center gap-4 py-16 text-center">
-        <TruckDoodle aria-hidden className="rough size-20 text-ink" />
-        <p className="font-medium">{t.nothingOnTheWay}</p>
-        <p className="max-w-xs text-muted-foreground">{t.nothingOnTheWayBody}</p>
-      </div>
+      <EmptyState Icon={TruckDoodle} title={t.nothingOnTheWay} body={t.nothingOnTheWayBody} />
     );
   return (
     <ul className="flex flex-col gap-3">
@@ -75,14 +72,14 @@ function ParcelCard({
   const [open, setOpen] = useState(false); // the note stays folded until asked for
   const id = `parcel-${gift.id}`;
   return (
-    <div className="flex flex-col gap-4 rounded-[36px] bg-panel p-4">
+    <div className="flex flex-col gap-4 rounded-[36px] bg-panel card-edge p-4">
       {/* who it is for leads, the gift is the headline */}
       <div className="flex items-start gap-3.5">
         <span className="keep-tone relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-[20px] bg-ink">
           {isPhoto(person.photo) ? (
             <img src={person.photo} alt="" className="size-full object-cover" />
           ) : (
-            <FaceDoodle seed={person.id} className="rough size-11 text-paper/70" />
+            <FaceDoodle seed={person.id} face={person.face} className="rough size-11 text-paper/70" />
           )}
         </span>
         <div className="min-w-0 flex-1 self-center">
@@ -145,7 +142,7 @@ function ParcelCard({
           type="button"
           aria-describedby={id}
           onClick={onDelivered}
-          className="capsule h-10 shrink-0 bg-orange px-4 text-sm text-paper transition-colors duration-100 hover:bg-ink"
+          className="capsule pop h-10 shrink-0 bg-orange px-4 text-sm text-paper"
         >
           <BoxDoodle className="size-4" /> {t.markDelivered}
         </button>

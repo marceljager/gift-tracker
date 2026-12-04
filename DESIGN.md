@@ -21,7 +21,7 @@ A light, emphatic technology style with warm gray space, heavy compact grotesk h
 | --- | --- | --- | --- | --- |
 | Raspberry | `#ff385c` | `--color-orange` | action, surface, accent | Primary capsules, proof panels, social circles and illustration backdrops. |
 
-The token keeps its old name, `--color-orange` (`bg-orange`, `text-orange` in code); in the Berry theme it holds raspberry. Other themes swap the value: Christmas uses red `#c8102e`.
+The token keeps its old name, `--color-orange` (`bg-orange`, `text-orange` in code); in the Berry theme it holds raspberry. Other themes swap the value: Christmas uses holly green `#226f54`.
 
 ### Accent
 

@@ -44,6 +44,7 @@ import {
   stepWord,
 } from "@/lib/gifts";
 import { useT } from "@/lib/i18n";
+import { usePrices } from "@/lib/settings";
 import { PlusButton } from "@/components/plus-button";
 
 export const STEP_ICON: Record<Step, typeof Lightbulb> = {
@@ -98,10 +99,10 @@ function StepButton({
       initial={{ transform: "scale(1)" }}
       whileTap={{ transform: reduce ? "scale(1)" : `scale(${scale.press})` }}
       transition={press}
-      className={`grid size-11 shrink-0 place-items-center rounded-full outline-none transition-colors duration-100 ${
+      className={`grid size-11 shrink-0 place-items-center rounded-full outline-none ${
         task
-          ? "bg-orange text-paper hover:bg-ink"
-          : "dotted text-muted-foreground hover:bg-panel hover:text-ink"
+          ? "pop bg-orange text-paper"
+          : "dotted text-muted-foreground transition-colors duration-100 hover:bg-panel hover:text-ink"
       }`}
     >
       <Icon aria-hidden className="size-5" />
@@ -135,6 +136,10 @@ const host = (link: string) => new URL(link).hostname.replace(/^www\./, "");
 /** Two tiles per line on a phone, more on wider screens. */
 export const PEOPLE_GRID = "grid-cols-2 md:grid-cols-4 lg:grid-cols-6";
 
+/** Frosted floating glass, shared by the bottom nav and a person's sticky header. */
+export const GLASS =
+  "rounded-[32px] bg-panel/60 shadow-[0_16px_40px_-12px_rgb(7_6_7/0.3),inset_0_1px_0_rgb(255_255_255/0.7)] ring-1 ring-ink/10 backdrop-blur-xl backdrop-saturate-150 night:bg-panel/90 night:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)] night:ring-ink/8";
+
 /**
  * A person on the main list as a photo tile. The job is a gift for everyone, so the tile says what is left to buy,
  * not what it costs: with ideas it names the next one; with none it offers to add one right there.
@@ -156,13 +161,17 @@ export function PersonCard({
   const shown = person.gifts.filter(
     (g) => g.step === (quiet ? "bought" : "idea"),
   );
+  // a drawn face sits on a light panel; a photo keeps the dark ground and the gradient that keeps the name readable on it
+  const photo = isPhoto(person.photo);
   return (
     <div
-      className={`group relative isolate flex aspect-[4/5] flex-col justify-end keep-tone overflow-hidden rounded-[24px] bg-ink p-3.5 text-paper transition-[filter,opacity] duration-200 ${
+      className={`group relative isolate flex aspect-[4/5] flex-col justify-end overflow-hidden rounded-[24px] p-3.5 transition-[filter,opacity] duration-200 ${
+        photo ? "keep-tone bg-ink text-paper" : "bg-panel card-edge text-ink"
+      } ${
         quiet ? "opacity-55 grayscale night:brightness-50 hover:opacity-100 hover:grayscale-0 hover:brightness-100" : ""
       }`}
     >
-      {isPhoto(person.photo) ? (
+      {photo ? (
         <img
           src={person.photo}
           alt=""
@@ -171,18 +180,20 @@ export function PersonCard({
       ) : (
         <FaceDoodle
           seed={person.id}
-          className="rough absolute inset-x-0 top-0 bottom-[22%] -z-10 m-auto aspect-square h-auto w-[60%] text-paper/60"
+          face={person.face}
+          className="rough absolute inset-x-0 top-0 bottom-[22%] -z-10 m-auto aspect-square h-auto w-[60%] text-ink"
         />
       )}
-      {/* keeps the name readable over any photo */}
-      <span
-        aria-hidden
-        className="absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-linear-to-t from-ink/85 to-transparent"
-      />
+      {photo && (
+        <span
+          aria-hidden
+          className="absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-linear-to-t from-ink/85 to-transparent"
+        />
+      )}
       <button
         type="button"
         onClick={onOpen}
-        className="min-w-0 text-left outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-4 focus-visible:after:outline-paper"
+        className="min-w-0 text-left outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-4 focus-visible:after:outline-current"
       >
         <span className="display block truncate pb-[0.05em] text-[1.5rem] leading-none">
           {person.name}
@@ -229,6 +240,7 @@ function GiftList({
   quiet?: boolean;
 }) {
   const t = useT();
+  const prices = usePrices();
   const move = useTempoTransition(spring.reflow);
   const fade = useTempoTransition(transition.fade);
   return (
@@ -268,7 +280,7 @@ function GiftList({
                     {[
                       gift.craft && t.handmade,
                       gift.place,
-                      gift.price == null ? t.noPrice : `${kc(gift.price)} Kč`,
+                      prices && (gift.price == null ? t.noPrice : `${kc(gift.price)} Kč`),
                       gift.note,
                     ]
                       .filter(Boolean)
@@ -321,8 +333,8 @@ export function PersonHero({
   const bar = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLElement>(null);
   const name = useRef<HTMLHeadingElement>(null);
-  // travel: how far the hero slides before it sticks; dy and scale: where the big name ends up, in the row's middle
-  const [fit, setFit] = useState({ travel: 0, dy: 0, scale: 1 });
+  // travel: how far the page scrolls while the hero shrinks; dy and scale: where the big name ends up, in the row's middle
+  const [fit, setFit] = useState({ travel: 0, dy: 0, scale: 1, rowTop: 0, rowSide: 10, height: 0 });
   useLayoutEffect(() => {
     const measure = () => {
       if (!hero.current || !bar.current || !row.current || !name.current)
@@ -334,14 +346,23 @@ export function PersonHero({
       const rowMiddle = row.current.offsetTop + row.current.offsetHeight / 2;
       const nameMiddle = name.current.offsetTop + name.current.offsetHeight / 2;
       const size = parseFloat(getComputedStyle(name.current).fontSize);
-      setFit({ travel, dy: travel + rowMiddle - nameMiddle, scale: 24 / size });
+      setFit({
+        travel,
+        dy: rowMiddle - nameMiddle,
+        scale: 24 / size,
+        rowTop: row.current.offsetTop,
+        // the row is centred with padding, so its left inset is also its right one
+        rowSide: row.current.getBoundingClientRect().left - hero.current.getBoundingClientRect().left,
+        height: hero.current.offsetHeight,
+      });
     };
     measure();
     const observer = new ResizeObserver(measure);
     if (hero.current) observer.observe(hero.current);
+    if (bar.current) observer.observe(bar.current);
     return () => observer.disconnect();
   }, [person.name]);
-  const { travel, dy, scale } = fit;
+  const { travel, dy, scale, rowTop, rowSide, height } = fit;
   const { scrollY } = useScroll();
   const progress = useMotionValue(0);
   // While the page slides out, the window already scrolls for the next screen: hold the hero where it was.
@@ -361,8 +382,6 @@ export function PersonHero({
     lastScroll.current = scrollY.get();
     progress.set(toProgress(lastScroll.current));
   });
-  // the bar counter-moves inside the sliding hero, so it stays at the top of the screen
-  const barY = useTransform(progress, (p) => p * travel);
   // one name: it rides up with the scroll and shrinks into the middle of the sticky row
   const nameY = useTransform(progress, (p) => p * dy);
   const nameScale = useTransform(progress, (p) => 1 + p * (scale - 1));
@@ -370,58 +389,90 @@ export function PersonHero({
   const photoBlur = useTransform(progress, (p) => `blur(${p * 18}px)`);
   const photoScale = useTransform(progress, (p) => 1 + p * 0.15);
   const camera = useTransform(progress, [0, 0.4], [1, 0]);
+  // a drawn face sits straight on the page; a photo keeps the gradients that keep white text readable on it,
+  // and grows more transparent with the scroll, so the sticky row ends on the page colour, not a dark bar
+  const photo = isPhoto(person.photo);
+  const photoFade = useTransform(progress, [0, 1], [1, 0]);
+  // the whole hero ground (page colour, photo, shading) shrinks with the scroll into a floating glass pill,
+  // wrapping the stuck row with 4px at the sides (10px from the screen on a phone) and 6px above and below (row 48px, pill 56px)
+  const pillTop = rowTop - 4;
+  const pillBottom = height - pillTop - 56;
+  const frameTop = useTransform(progress, (p) => p * pillTop);
+  const frameBottom = useTransform(progress, (p) => p * pillBottom);
+  const frameSide = useTransform(progress, (p) => `${-16 + p * (rowSide - 4 + 16)}px`);
+  const frameRadius = useTransform(progress, (p) => p * 32);
+  const frameGround = useTransform(progress, (p) => `color-mix(in oklab, var(--canvas) ${100 - p * 40}%, transparent)`);
+  const frameShadow = useTransform(
+    progress,
+    (p) =>
+      `0 16px 40px -12px rgb(7 6 7 / ${0.3 * p}), 0 0 0 1px color-mix(in oklab, var(--ink) ${10 * p}%, transparent)`,
+  );
+  // once most of the photo is gone the text and buttons switch to the light-page style
+  const [faded, setFaded] = useState(false);
+  useMotionValueEvent(progress, "change", (p) => setFaded(p > 0.55));
+  const light = !photo || faded;
   return (
-    // fades in and out as the page slides, so the dark photo never shows a hard edge against the list
+    // fades in and out as the page slides, so the hero never shows a hard edge against the list
     <motion.div
       ref={hero}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1, transition: { duration: 0.25, ease: "easeOut" } }}
       exit={{ opacity: 0, transition: { duration: 0.18, ease: "easeOut" } }}
-      // leaving: sticky would react to the next screen's scroll, so pin the hero where it last sat instead
-      style={
-        present
-          ? { top: -travel }
-          : {
-              transform: `translateY(${Math.max(0, lastScroll.current - travel)}px)`,
-            }
-      }
-      className={`${present ? "sticky" : "relative"} keep-tone z-10 isolate overflow-y-clip bg-ink text-paper`}
+      // pinned at the top from the start, so the scroll never moves it and only the shrink is animated (no catch-up shake);
+      // leaving: sticky would react to the next screen's scroll, so hold the hero where it last sat instead
+      // 1px above the top, so a rounding gap never shows a white line over the photo
+      style={present ? { top: -1 } : { transform: `translateY(${lastScroll.current - 1}px)` }}
+      data-light={light ? "" : undefined}
+      className={`group/hero ${present ? "sticky" : "relative"} pointer-events-none z-10 isolate transition-colors duration-200 ${light ? "text-ink" : "keep-tone text-paper"}`}
     >
-      {/* the photo bleeds a quarter screen past both edges (clipped by the page), stays centred, so the slide's overshoot never shows where it ends */}
-      <span aria-hidden className="absolute inset-y-0 -inset-x-[25vw] -z-20 bg-ink" />
-      {isPhoto(person.photo) ? (
-        <motion.img
-          src={person.photo}
-          alt=""
-          style={{ filter: photoBlur, scale: photoScale }}
-          className="absolute inset-y-0 -left-[25vw] -z-10 h-full w-[calc(100%+50vw)] max-w-none object-cover"
-        />
-      ) : (
+      {/* the ground bleeds 16px past both edges (clipped by the page), so the slide's overshoot never shows where it ends;
+          scrolling, it shrinks into the pill, taking the photo and its shading with it */}
+      <motion.div
+        aria-hidden
+        style={{
+          top: frameTop,
+          bottom: frameBottom,
+          left: frameSide,
+          right: frameSide,
+          borderRadius: frameRadius,
+          backgroundColor: frameGround,
+          boxShadow: frameShadow,
+        }}
+        className="absolute -z-20 overflow-hidden backdrop-blur-xl backdrop-saturate-150"
+      >
+        {photo && (
+          <>
+            <motion.img
+              src={person.photo}
+              alt=""
+              style={{ filter: photoBlur, scale: photoScale, opacity: photoFade }}
+              className="absolute inset-0 size-full max-w-none object-cover"
+            />
+            {/* darkens the top under the buttons and the bottom under the name, so both read over any photo */}
+            <motion.span aria-hidden style={{ opacity: photoFade }} className="keep-tone absolute inset-0">
+              <span className="absolute inset-x-0 top-0 h-28 bg-linear-to-b from-ink/50 to-transparent" />
+              <span className="absolute inset-x-0 bottom-0 h-2/3 bg-linear-to-t from-ink/85 to-transparent" />
+            </motion.span>
+          </>
+        )}
+      </motion.div>
+      {!photo && (
         <motion.span
           aria-hidden
-          style={{ filter: photoBlur }}
+          style={{ filter: photoBlur, opacity: photoFade }}
           className="absolute inset-0 -z-10 grid place-items-center"
         >
           <FaceDoodle
             seed={person.id}
-            className="rough w-1/2 max-w-80 text-paper/60"
+            face={person.face}
+            className="rough w-2/5 max-w-60 text-ink"
           />
         </motion.span>
       )}
-      {/* darkens the top under the buttons and the bottom under the name, so both read over any photo */}
-      <span
-        aria-hidden
-        className="absolute top-0 -inset-x-[25vw] -z-10 h-28 bg-linear-to-b from-ink/50 to-transparent"
-      />
-      <span
-        aria-hidden
-        className="absolute bottom-0 -inset-x-[25vw] -z-10 h-2/3 bg-linear-to-t from-ink/85 to-transparent"
-      />
 
       <motion.div
         ref={bar}
-        style={{ y: barY }}
-        className="absolute inset-x-0 top-0 z-10 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:px-14"
+        className="pointer-events-auto absolute inset-x-0 top-0 z-10 px-4 pt-[max(15px,env(safe-area-inset-top))] pb-2 pl-[max(14px,env(safe-area-inset-left))] pr-[max(14px,env(safe-area-inset-right))] md:px-14"
       >
         <nav
           ref={row}
@@ -432,7 +483,7 @@ export function PersonHero({
             type="button"
             onClick={onBack}
             aria-label={t.backToEveryone}
-            className="grid size-11 shrink-0 place-items-center rounded-full bg-ink/30 text-paper transition-colors duration-100 hover:bg-ink/60"
+            className="grid size-11 shrink-0 place-items-center rounded-full bg-ink/30 text-paper transition-colors duration-100 hover:bg-ink/60 group-data-light/hero:bg-ink/8 group-data-light/hero:text-ink group-data-light/hero:hover:bg-ink/15"
           >
             <ArrowLeft className="size-5" />
           </button>
@@ -449,13 +500,13 @@ export function PersonHero({
         >
           {person.name}
         </motion.h1>
-        {!isPhoto(person.photo) && (
+        {!photo && (
           <motion.button
             type="button"
             onClick={onEdit}
             style={{ opacity: camera }}
             aria-label={t.addPhotoOf(person.name)}
-            className="grid size-11 place-items-center rounded-full bg-paper/15 transition-colors duration-100 hover:bg-paper hover:text-ink"
+            className="pointer-events-auto grid size-11 place-items-center rounded-full bg-ink/8 transition-colors duration-100 hover:bg-ink hover:text-paper"
           >
             <Camera className="size-5" />
           </motion.button>
@@ -482,7 +533,7 @@ export function PersonMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="grid size-11 shrink-0 place-items-center rounded-full bg-ink/30 text-paper outline-none transition-colors duration-100 hover:bg-ink/60 aria-expanded:bg-ink/60"
+        className="grid size-11 shrink-0 place-items-center rounded-full bg-ink/30 text-paper outline-none transition-colors duration-100 hover:bg-ink/60 aria-expanded:bg-ink/60 group-data-light/hero:bg-ink/8 group-data-light/hero:text-ink group-data-light/hero:hover:bg-ink/15 group-data-light/hero:aria-expanded:bg-ink/15"
         aria-label={t.optionsFor(person.name)}
       >
         <Ellipsis className="size-6" />
@@ -520,6 +571,7 @@ export function PersonPage({
   onStep: (giftId: string, step: Step) => void;
 }) {
   const t = useT();
+  const prices = usePrices();
   const { planned, spent, count } = totals(person.gifts);
   const ideas = person.gifts.filter((g) => g.step === "idea");
   const bought = person.gifts.filter((g) => g.step === "bought");
@@ -531,12 +583,12 @@ export function PersonPage({
       <LayoutGroup>
         <section
           aria-labelledby="ideas"
-          className="mx-auto max-w-[1328px] rounded-[32px] bg-panel p-6 md:rounded-[40px] md:p-10"
+          className="mx-auto max-w-[1328px] rounded-[32px] bg-panel card-edge p-6 md:rounded-[40px] md:p-10"
         >
           <div className="flex items-center gap-4">
             <h3
               id="ideas"
-              className="display compact-heading flex items-center gap-2"
+              className="display compact-heading flex items-center gap-2 text-title"
             >
               <BulbDoodle className="rough-sm size-[0.8em] shrink-0" />
               <span className="relative">
@@ -620,7 +672,7 @@ export function PersonPage({
       </LayoutGroup>
 
       {/* money is reference: one quiet line after the gifts */}
-      {count > 0 && (
+      {prices && count > 0 && (
         <div className="mx-auto mt-10 grid max-w-[1328px]">
           <Money spent={spent} planned={planned} />
         </div>

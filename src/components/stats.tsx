@@ -7,18 +7,18 @@ import {
   ScissorsDoodle,
 } from "@/components/naive";
 import { useT } from "@/lib/i18n";
+import { EmptyState } from "@/components/overview";
+import { usePrices } from "@/lib/settings";
 import { kc, totals, type Gift, type Person } from "@/lib/gifts";
 
 /** A quiet look back at the whole list: how much, for whom, and from where. */
 export function Stats({ people }: { people: Person[] }) {
   const t = useT();
+  const prices = usePrices();
   const gifts = people.flatMap((p) => p.gifts);
   if (!gifts.length)
     return (
-      <div className="flex flex-col items-center gap-4 py-16 text-center">
-        <ChartDoodle aria-hidden className="rough size-20 text-ink" />
-        <p className="max-w-xs text-muted-foreground">{t.statsEmpty}</p>
-      </div>
+      <EmptyState Icon={ChartDoodle} title={t.statsEmptyTitle} body={t.statsEmpty} />
     );
 
   const all = totals(gifts);
@@ -58,15 +58,19 @@ export function Stats({ people }: { people: Person[] }) {
       <dl className="grid grid-cols-2 gap-3">
         <Tile label={t.statPeople} value={people.length} />
         <Tile label={t.statGifts} value={gifts.length} />
-        <Tile label={t.statSpent} value={kc(all.spent)} unit="Kč" />
-        <Tile
-          label={t.statAverage}
-          value={people.length ? kc(all.planned / people.length) : "–"}
-          unit={people.length ? "Kč" : undefined}
-        />
+        {prices && (
+          <>
+            <Tile label={t.statSpent} value={kc(all.spent)} unit="Kč" />
+            <Tile
+              label={t.statAverage}
+              value={people.length ? kc(all.planned / people.length) : "–"}
+              unit={people.length ? "Kč" : undefined}
+            />
+          </>
+        )}
       </dl>
 
-      {all.planned > 0 && (
+      {prices && all.planned > 0 && (
         <Section title={t.byPerson}>
           <ul className="flex flex-col gap-4">
             {rows.map(({ person, spent, planned }) => (
@@ -133,9 +137,9 @@ export function Stats({ people }: { people: Person[] }) {
         </Section>
       )}
 
-      {biggest && (
+      {prices && biggest && (
         <Section title={t.biggestGift}>
-          <div className="flex items-center gap-4 rounded-[24px] bg-panel p-5">
+          <div className="flex items-center gap-4 rounded-[24px] bg-panel card-edge p-5">
             <GiftDoodle
               aria-hidden
               className="rough size-12 shrink-0 -rotate-6 text-ink"
@@ -164,7 +168,7 @@ function Tile({
   unit?: string;
 }) {
   return (
-    <div className="flex flex-col gap-1 rounded-[24px] bg-panel p-5">
+    <div className="flex flex-col gap-1 rounded-[24px] bg-panel card-edge p-5">
       <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="flex items-baseline gap-1.5 whitespace-nowrap">
         <span className="display stat-number tabular-nums">{value}</span>
@@ -177,7 +181,7 @@ function Tile({
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="display text-2xl leading-none">{title}</h2>
+      <h2 className="display text-2xl leading-none text-title">{title}</h2>
       {children}
     </section>
   );

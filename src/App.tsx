@@ -19,14 +19,15 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { SlidersDoodle as Settings2, TrashDoodle as Trash2 } from "@/components/naive";
-import { loadSettings, saveSettings } from "@/lib/settings";
+import { loadSettings, PricesContext, saveSettings } from "@/lib/settings";
 import { DICTS, LangContext } from "@/lib/i18n";
-import { Countdown, Overview, Progress } from "@/components/overview";
+import { Countdown, Overview, Progress, Welcome } from "@/components/overview";
 import { Packages, parcelsOf } from "@/components/packages";
 import { Stats } from "@/components/stats";
 import {
   PEOPLE_GRID,
   PersonCard,
+  GLASS,
   PersonHero,
   PersonPage,
   PersonMenu,
@@ -44,9 +45,9 @@ import {
   BulbDoodle,
   ChartDoodle,
   HomeDoodle,
-  PersonPlusDoodle,
   RoughFilters,
   SnowDoodle,
+  Snowfall,
   Sparkle,
   Squiggle,
   TreeDoodle,
@@ -158,6 +159,7 @@ function Screen() {
       id: person?.id,
       name: person?.name,
       photo: person?.photo,
+      face: person?.face,
       nonce: s.nonce + 1,
     }));
   const [openId, setOpenId] = useState(idFromHash);
@@ -228,8 +230,10 @@ function Screen() {
   const t = DICTS[settings.lang];
   return (
     <LangContext.Provider value={t}>
+    <PricesContext.Provider value={settings.prices}>
     <div className="min-h-dvh overflow-x-clip pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <RoughFilters />
+      <Snowfall />
       <main className="grid">
         {/* Both screens share one grid cell and slide as a pair: the person page lives to the right of the list. */}
         {/* no initial={false} here: it would also mute every widget's entrance on first load; only the page skips its slide */}
@@ -249,7 +253,7 @@ function Screen() {
               // tab pages: the nav bar is the way back, so no back button
               <div className={`${wrap} pt-[calc(max(0.75rem,env(safe-area-inset-top))+1.5rem)]`}>
                 <div className="mx-auto flex max-w-xl flex-col gap-8">
-                  <h1 className="display section-heading">
+                  <h1 className="display section-heading text-title">
                     {{ stats: t.stats, packages: t.onTheWay, settings: t.settings }[page]}
                   </h1>
                   {page === "stats" ? (
@@ -287,7 +291,7 @@ function Screen() {
                   }
                 />
                 <div
-                  className={`${wrap} min-h-[calc(100dvh-4rem-env(safe-area-inset-top))] pt-3 pb-24 md:pt-4`}
+                  className={`${wrap} pt-3 pb-24 md:pt-4`}
                 >
                   <PersonPage
                     person={current}
@@ -306,28 +310,11 @@ function Screen() {
             ) : (
               <>
                 <div className={`${wrap} pt-3`}>
+                  {people.length === 0 ? (
+                    <Welcome onAdd={() => openPerson()} countdown={settings.countdown} />
+                  ) : (
                   <Overview
                     label={t.overview}
-                    lead={
-                      // only an empty list gets a lead: everything else lives in the sections below
-                      people.length === 0 && (
-                        <>
-                          <p className="display status-type text-balance">
-                            {t.leadQuestion}
-                          </p>
-                          <div>
-                            <button
-                              type="button"
-                              onClick={() => openPerson()}
-                              className="capsule bg-orange text-paper hover:bg-ink"
-                            >
-                              <PersonPlusDoodle className="rough-sm size-6" />{" "}
-                              {t.addPerson}
-                            </button>
-                          </div>
-                        </>
-                      )
-                    }
                     stats={
                       count > 0 && (
                         <>
@@ -348,6 +335,7 @@ function Screen() {
                       )
                     }
                   />
+                  )}
                 </div>
 
                 {people.length > 0 && (
@@ -370,7 +358,7 @@ function Screen() {
                               <div className="flex items-center gap-4">
                                 <h2
                                   id={key}
-                                  className="display compact-heading flex items-center gap-2"
+                                  className="display compact-heading flex items-center gap-2 text-title"
                                 >
                                   <Icon
                                     aria-hidden
@@ -500,7 +488,7 @@ function Screen() {
         initial={false}
         animate={{ y: current && !page ? "160%" : 0 }}
         transition={{ type: "spring", stiffness: 420, damping: 38 }}
-        className="fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-sm items-center justify-between rounded-[32px] bg-panel/60 p-2 text-ink shadow-[0_16px_40px_-12px_rgb(7_6_7/0.3),inset_0_1px_0_rgb(255_255_255/0.7)] ring-1 ring-ink/10 backdrop-blur-xl backdrop-saturate-150 night:bg-panel/90 night:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)] night:ring-ink/8"
+        className={`fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-sm items-center justify-between p-2 text-ink ${GLASS}`}
       >
         <button
           type="button"
@@ -584,17 +572,18 @@ function Screen() {
       <PersonSheet
         state={personSheet}
         onClose={() => setPersonSheet((s) => ({ ...s, open: false }))}
-        onSave={(name, photo, idea) => {
+        onSave={(name, photo, idea, face) => {
           const { id } = personSheet;
           setPeople((all) =>
             id
-              ? all.map((p) => (p.id === id ? { ...p, name, photo } : p))
+              ? all.map((p) => (p.id === id ? { ...p, name, photo, face } : p))
               : [
                   ...all,
                   {
                     id: newId(),
                     name,
                     photo,
+                    face,
                     gifts: idea
                       ? [{ id: newId(), name: idea, step: "idea" }]
                       : [],
@@ -621,7 +610,7 @@ function Screen() {
               {t.keep}
             </AlertDialogCancel>
             <AlertDialogAction
-              className="capsule h-12 bg-ink! text-paper hover:bg-orange!"
+              className="capsule pop h-12 bg-ink! text-paper"
               onClick={() => {
                 setPeople((all) => all.filter((p) => p.id !== removing?.id));
                 if (removing?.id === openId) back();
@@ -633,6 +622,7 @@ function Screen() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+    </PricesContext.Provider>
     </LangContext.Provider>
   );
 }

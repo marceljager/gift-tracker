@@ -44,7 +44,7 @@ export function GiftDoodle(props: Doodle) {
   return (
     <svg viewBox="0 0 120 120" aria-hidden {...props}>
       {/* flat fill printed slightly off the line */}
-      <path d="M26 64 L108 60 L104 116 L30 118 Z" className="fill-orange" />
+      <path d="M26 64 L108 60 L104 116 L30 118 Z" className="fill-highlight" />
       <g {...line}>
         <path d="M18 58 L102 54 L98 108 L24 110 Z" />
         <path d="M12 40 L108 36 L106 58 L14 60 Z" />
@@ -55,7 +55,35 @@ export function GiftDoodle(props: Doodle) {
   );
 }
 
-export function TreeDoodle(props: Doodle) {
+/** Seasonal: the Christmas theme draws a tree, every other theme a potted plant in the same spot. */
+export function TreeDoodle({ className = "", ...props }: Doodle) {
+  return (
+    <>
+      <ChristmasTree className={`${className} hidden christmas:inline`} {...props} />
+      <PlantDoodle className={`${className} christmas:hidden`} {...props} />
+    </>
+  );
+}
+
+function PlantDoodle(props: Doodle) {
+  return (
+    <svg viewBox="0 0 100 124" aria-hidden {...props}>
+      <path d="M36 88 L76 88 L71 120 L41 120 Z" className="fill-orange" />
+      <g {...line}>
+        <path d="M27 84 L73 84" />
+        <path d="M30 84 L35 116 L65 116 L70 84" />
+        <path d="M50 84 C50 70 50 56 50 38" />
+        <path d="M50 68 C38 68 26 60 22 46 C36 44 48 52 50 68Z" />
+        <path d="M50 56 C62 56 74 48 78 34 C64 32 52 40 50 56Z" />
+        <path d="M50 38 C44 30 44 20 50 12 C56 20 56 30 50 38Z" />
+        <path d="M30 50 C37 54 43 59 48 65" />
+        <path d="M70 38 C63 42 57 47 52 53" />
+      </g>
+    </svg>
+  );
+}
+
+function ChristmasTree(props: Doodle) {
   return (
     <svg viewBox="0 0 100 124" aria-hidden {...props}>
       <path
@@ -105,26 +133,72 @@ export function Squiggle({ className = "" }: { className?: string }) {
 }
 
 /** Hair (and one hat), picked per person; the beanie is the one coloured piece. */
-const HAIR: { lines: string[]; hat?: boolean }[] = [
+const HAIR: { lines: string[]; hat?: boolean; pet?: "staffie" | "mutt" | "ginger" | "tabby" }[] = [
   { lines: ["M24 46 C21 31 30 22 40 25 C42 16 54 14 58 23 C66 18 79 27 77 42"] },
   { lines: ["M21 60 C14 31 34 17 50 18 C68 17 88 31 79 60 C76 47 72 39 66 35 C56 41 41 41 31 35 C27 41 23 49 21 60Z"] },
   { lines: ["M42 13 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0", "M27 35 C34 23 66 23 73 35"] },
   { lines: ["M29 31 L33 18 L41 28 L46 12 L54 26 L62 14 L66 28 L74 21 L72 34"] },
   { lines: ["M22 41 C24 20 76 20 78 41", "M19 41 C40 38 60 38 81 41 L81 49 C60 46 40 46 19 49 Z"], hat: true },
+  // long curls: a big scalloped mass over the top and down past the shoulders, a curly fringe, a few loose curls in it
+  {
+    lines: [
+      "M16 46 A8 8 0 0 1 18 32 A8 8 0 0 1 26 21 A8 8 0 0 1 37 13 A8 8 0 0 1 50 10 A8 8 0 0 1 63 13 A8 8 0 0 1 74 21 A8 8 0 0 1 82 32 A8 8 0 0 1 84 46",
+      "M16 46 A7.5 7.5 0 0 0 9 57 A7.5 7.5 0 0 0 7 70 A7.5 7.5 0 0 0 9 83 A7.5 7.5 0 0 0 15 95",
+      "M84 46 A7.5 7.5 0 0 1 91 57 A7.5 7.5 0 0 1 93 70 A7.5 7.5 0 0 1 91 83 A7.5 7.5 0 0 1 85 95",
+      "M22 40 A4.2 4.2 0 0 0 30 40 A4.2 4.2 0 0 0 38 39 A4.2 4.2 0 0 0 46 40 A4.2 4.2 0 0 0 54 40 A4.2 4.2 0 0 0 62 39 A4.2 4.2 0 0 0 70 40 A4.2 4.2 0 0 0 78 40",
+      "M11 61 a3.5 3.5 0 1 0 4 4",
+      "M12 78 a3.5 3.5 0 1 0 4 4",
+      "M89 61 a3.5 3.5 0 1 1 -4 4",
+      "M88 78 a3.5 3.5 0 1 1 -4 4",
+      "M30 24 a3.5 3.5 0 1 0 5 -2",
+      "M70 24 a3.5 3.5 0 1 1 -5 -2",
+    ],
+  },
+  // not a person at all: the family Staffie
+  { lines: [], pet: "staffie" },
+  // and the black mutt with the half-folded ears and the grey muzzle
+  { lines: [], pet: "mutt" },
+  // and the two cats: the ginger one in its cone, and the tabby
+  { lines: [], pet: "ginger" },
+  { lines: [], pet: "tabby" },
+  // grandpa: bald with side tufts, round glasses, a moustache
+  {
+    lines: [
+      "M21 47 C20 39 24 34 29 31",
+      "M79 47 C80 39 76 34 71 31",
+      "M33 51 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0",
+      "M53 51 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0",
+      "M47 50 C49 48.5 51 48.5 53 50",
+      "M33 50 L21 48",
+      "M67 50 L79 48",
+      "M39 67 C43 62.5 48 63 50 65.5 C52 63 57 62.5 61 67",
+    ],
+  },
 ];
 
-/** A naive face for people without a photo; the hair (or a beanie) picks itself from the id. */
-export function FaceDoodle({ seed, ...props }: Doodle & { seed: string }) {
-  const n = [...seed].reduce((a, c) => a + c.charCodeAt(0), 0);
-  const hair = HAIR[n % HAIR.length];
+/** The face a seed picks on its own, before anyone shuffles it. */
+// the automatic pick stays on the first faces, so people saved before a face was added keep the one they had
+const SEEDED_FACES = 5;
+export const faceOf = (seed: string) => [...seed].reduce((a, c) => a + c.charCodeAt(0), 0) % SEEDED_FACES;
+/** The picker's order: people first, then the animals (new faces are appended to HAIR so saved picks never shift). */
+export const FACE_ORDER = HAIR.map((h, i) => ({ i, pet: !!h.pet }))
+  .sort((a, b) => Number(a.pet) - Number(b.pet))
+  .map((f) => f.i);
+
+/** A naive face for people without a photo; the hair (or a beanie) picks itself from the id unless a face was chosen. */
+export function FaceDoodle({ seed, face, ...props }: Doodle & { seed: string; face?: number }) {
+  const hair = HAIR[(face ?? faceOf(seed)) % HAIR.length];
+  if (hair.pet === "staffie") return <DogFace {...props} />;
+  if (hair.pet === "mutt") return <MuttFace {...props} />;
+  if (hair.pet) return <CatFace tabby={hair.pet === "tabby"} {...props} />;
   return (
     <svg viewBox="0 0 100 100" aria-hidden {...props}>
-      <circle cx="33" cy="65" r="5.5" className="fill-orange/60" />
-      <circle cx="67" cy="65" r="5.5" className="fill-orange/60" />
+      <circle cx="33" cy="65" r="5.5" className="fill-highlight/60" />
+      <circle cx="67" cy="65" r="5.5" className="fill-highlight/60" />
       {hair.hat && (
         <>
-          <path d="M25 43 C28 26 72 26 75 43 Z" className="fill-orange" />
-          <circle cx="50" cy="16" r="6" className="fill-orange" />
+          <path d="M25 43 C28 26 72 26 75 43 Z" className="fill-highlight" />
+          <circle cx="50" cy="16" r="6" className="fill-highlight" />
         </>
       )}
       <g {...line}>
@@ -140,6 +214,130 @@ export function FaceDoodle({ seed, ...props }: Doodle & { seed: string }) {
       </g>
       <circle cx="40" cy="51" r="3.4" fill="currentColor" />
       <circle cx="60" cy="51" r="3.4" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** A Staffie, just the head and kept sweet: folded rose ears, a broad muzzle with whisker dots, shiny eyes, blushing cheeks and a small happy mouth. */
+function DogFace(props: Doodle) {
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden {...props}>
+      <circle cx="26" cy="48" r="5" className="fill-highlight/60" />
+      <circle cx="74" cy="48" r="5" className="fill-highlight/60" />
+      <path d="M44 66 C44 74 56 74 56 66 C54 67.5 46 67.5 44 66Z" className="fill-highlight/60" />
+      <g {...line}>
+        <path d="M50 30 C67 29 79 35 82 47 C86 56 86 64 80 72 C72 81 60 84 50 84 C40 84 28 81 20 72 C14 64 14 56 18 47 C21 35 33 29 50 30Z" />
+        {/* rose ears: a flap that folds back on itself, with the crease drawn in */}
+        <path d="M28 36 C23 27 13 26 10 34 C13 38 18 42 21 46" />
+        <path d="M14 33 C18 34 21 36 23 40" />
+        <path d="M72 36 C77 27 87 26 90 34 C87 38 82 42 79 46" />
+        <path d="M86 33 C82 34 79 36 77 40" />
+        {/* the muzzle: rises from the mouth corners over the bridge of the nose, so the snout reads apart from the face */}
+        <path d="M26 60 C23 51 31 46 41 47 C45 47.5 55 47.5 59 47 C69 46 77 51 74 60" />
+        <path d="M50 59 L50 63" />
+        <path d="M26 60 C36 65 44 65 50 63 C56 65 64 65 74 60" />
+        <path d="M44 66 C44 74 56 74 56 66" />
+      </g>
+      <path d="M43 52 C43 48 57 48 57 52 C57 57 52 59 50 59 C48 59 43 57 43 52Z" fill="currentColor" />
+      {[[33, 55], [37.5, 53], [36, 57.5], [67, 55], [62.5, 53], [64, 57.5]].map(([cx, cy]) => (
+        <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={1.3} fill="currentColor" />
+      ))}
+      <circle cx="38" cy="41" r="4.2" fill="currentColor" />
+      <circle cx="62" cy="41" r="4.2" fill="currentColor" />
+      <circle cx="39.5" cy="39.5" r="1.3" className="fill-paper" />
+      <circle cx="63.5" cy="39.5" r="1.3" className="fill-paper" />
+    </svg>
+  );
+}
+
+/** A black mutt, just the head: broad ears set high that fold over at the tips, a rounded skull narrowing into a long snout, an open smile. */
+function MuttFace(props: Doodle) {
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden {...props}>
+      <path d="M44 82 C44 90 56 90 56 82 C53 83.5 47 83.5 44 82Z" className="fill-highlight/60" />
+      <g {...line}>
+        <path d="M50 24 C64 24 75 32 75 44 C75 52 71 56 68 60 C66 65 66 71 65 77 C63 84 57 88 50 88 C43 88 37 84 35 77 C34 71 34 65 32 60 C29 56 25 52 25 44 C25 32 36 24 50 24Z" />
+        {/* the ears stand up and out, then the tips fold over */}
+        <path d="M37 26 C33 18 26 11 18 9 C14 12 13 17 15 21 C18 24 22 26 24 30 C25 34 27 38 28 41" />
+        <path d="M15 21 C19 19 23 19 27 20" />
+        <path d="M63 26 C67 18 74 11 82 9 C86 12 87 17 85 21 C82 24 78 26 76 30 C75 34 73 38 72 41" />
+        <path d="M85 21 C81 19 77 19 73 20" />
+        <path d="M36 39 C38 37.5 41 37.5 43 39" />
+        <path d="M57 39 C59 37.5 62 37.5 64 39" />
+        {/* the bridge of the long snout runs from between the eyes down to the nose */}
+        <path d="M43 50 C44 58 43 64 41 70" />
+        <path d="M57 50 C56 58 57 64 59 70" />
+        <path d="M38 79 C42 89 58 89 62 79" />
+        <path d="M38 79 C44 81.5 47 81.5 50 79.5 C53 81.5 56 81.5 62 79" />
+        <path d="M44 82 C44 90 56 90 56 82" />
+      </g>
+      <path d="M41 73 C41 68.5 59 68.5 59 73 C59 77.5 54 79.5 50 79.5 C46 79.5 41 77.5 41 73Z" fill="currentColor" />
+      <circle cx="40" cy="45" r="3.4" fill="currentColor" />
+      <circle cx="60" cy="45" r="3.4" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** A cat: pointed ears, pink nose, whiskers. The ginger one is chubby, with the white blaze and big round eyes; the tabby the forehead M and sleepy eyes. */
+function CatFace({ tabby, ...props }: Doodle & { tabby: boolean }) {
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden {...props}>
+      {!tabby && (
+        <>
+          {/* ginger patches either side of the white blaze */}
+          <path d="M16 52 C16 40 28 32 45 32 C43 38 41 44 39 49 C30 49 22 50 16 52Z" className="fill-highlight/35" />
+          <path d="M84 52 C84 40 72 32 55 32 C57 38 59 44 61 49 C70 49 78 50 84 52Z" className="fill-highlight/35" />
+        </>
+      )}
+      <path d="M46 62 L54 62 L50 66.5Z" className="fill-highlight/60" />
+      <g {...line}>
+        {/* the ginger one is the chubby one: fuller cheeks */}
+        <path d={tabby ? "M50 30 C68 30 82 40 82 56 C82 72 68 82 50 82 C32 82 18 72 18 56 C18 40 32 30 50 30Z" : "M50 32 C70 32 86 42 88 58 C89 74 71 85 50 85 C29 85 11 74 12 58 C14 42 30 32 50 32Z"} />
+        <path d="M24 42 L22 15 L42 31" />
+        <path d="M76 42 L78 15 L58 31" />
+        <path d="M46 62 L54 62 L50 66.5Z" />
+        <path d="M50 66.5 L50 69 C48 72 44 72 42 70" />
+        <path d="M50 69 C52 72 56 72 58 70" />
+        <g strokeWidth={1.75}>
+          <path d="M28 25 L27 33" />
+          <path d="M72 25 L73 33" />
+          <path d="M31 64 L10 61" />
+          <path d="M31 67 L10 69" />
+          <path d="M32 70 L14 76" />
+          <path d="M69 64 L90 61" />
+          <path d="M69 67 L90 69" />
+          <path d="M68 70 L86 76" />
+        </g>
+        {tabby ? (
+          <>
+            <path d="M41 36 L43 44" />
+            <path d="M50 33 L50 43" />
+            <path d="M59 36 L57 44" />
+            <path d="M19 55 L27 56.5" />
+            <path d="M20 60.5 L27 60.5" />
+            <path d="M81 55 L73 56.5" />
+            <path d="M80 60.5 L73 60.5" />
+            <path d="M31 54 C34 50 40 50 43 53.5 C40 56.5 34 56.5 31 54Z" />
+            <path d="M69 54 C66 50 60 50 57 53.5 C60 56.5 66 56.5 69 54Z" />
+          </>
+        ) : (
+          <>
+            <circle cx="38" cy="52" r="6.5" />
+            <circle cx="62" cy="52" r="6.5" />
+          </>
+        )}
+      </g>
+      {tabby ? (
+        <>
+          <ellipse cx="37" cy="53.5" rx="1.4" ry="2.6" fill="currentColor" />
+          <ellipse cx="63" cy="53.5" rx="1.4" ry="2.6" fill="currentColor" />
+        </>
+      ) : (
+        <>
+          <circle cx="38" cy="52.5" r="3.6" fill="currentColor" />
+          <circle cx="62" cy="52.5" r="3.6" fill="currentColor" />
+        </>
+      )}
     </svg>
   );
 }
@@ -206,7 +404,7 @@ export const PiggyDoodle = icon(
   [[7.4, 10.8]],
 );
 
-export const SnowDoodle = icon(
+const Snowflake = icon(
   [
     "M12 2.5 C12.2 9 11.8 15 12 21.5",
     "M3.8 7.2 C9.2 10.4 14.8 13.6 20.2 16.8",
@@ -217,6 +415,46 @@ export const SnowDoodle = icon(
   [[12, 12]],
   1.6,
 );
+const HeartDoodle = icon([
+  "M12 19.8 C6.2 15.6 3.6 12.6 3.6 9.1 C3.6 6.6 5.6 4.6 8 4.6 C9.8 4.6 11.2 5.7 12 7.2 C12.8 5.7 14.2 4.6 16 4.6 C18.4 4.6 20.4 6.6 20.4 9.1 C20.4 12.6 17.8 15.6 12 19.8Z",
+]);
+/** Seasonal: a snowflake in the Christmas theme, a heart in the others. */
+export function SnowDoodle({ className = "", ...props }: Doodle) {
+  return (
+    <>
+      <Snowflake className={`${className} hidden christmas:inline`} {...props} />
+      <HeartDoodle className={`${className} christmas:hidden`} {...props} />
+    </>
+  );
+}
+
+/** Christmas only: a light snowfall behind everything, in a pale icy blue-gray (white would vanish on the white canvas). Placed once per app; reduced motion turns it off. */
+const FLAKES = Array.from({ length: 28 }, () => ({
+  left: Math.random() * 100,
+  size: 3 + Math.random() * 5,
+  duration: 10 + Math.random() * 12,
+  delay: -Math.random() * 22,
+  drift: (Math.random() * 2 - 1) * 40,
+}));
+export function Snowfall() {
+  return (
+    <div aria-hidden className="snowfall pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+      {FLAKES.map((f, i) => (
+        <span
+          key={i}
+          className="absolute -top-3 rounded-full bg-[#c7d5e2]"
+          style={{
+            left: `${f.left}%`,
+            width: f.size,
+            height: f.size,
+            animation: `snowfall ${f.duration}s linear ${f.delay}s infinite`,
+            ["--drift" as string]: `${f.drift}px`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
 
 export const ChartDoodle = icon([
   "M3.8 20.2 C9 19.9 15 20.3 20.4 20",
