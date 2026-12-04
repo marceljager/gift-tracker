@@ -792,7 +792,8 @@ export function SettingsPanel({ settings, onChange }: { settings: Settings; onCh
           aria-labelledby="settings-countdown"
           value={settings.countdown ?? toDay(countdownDate())}
           onChange={(event) => onChange({ ...settings, countdown: event.target.value || undefined })}
-          className={`${field} tabular-nums`}
+          // appearance-none: iOS gives a date field a minimum width of its own and lets it run past its column
+          className={`${field} w-full min-w-0 appearance-none tabular-nums [&::-webkit-date-and-time-value]:text-left`}
         />
         {settings.countdown ? (
           <button type="button" onClick={() => onChange({ ...settings, countdown: undefined })} className="self-start py-1 text-muted-foreground underline underline-offset-4 hover:text-ink">
