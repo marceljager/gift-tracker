@@ -32,7 +32,7 @@ function Sheet({
   hideTitle?: boolean
 }) {
   return (
-    // repositionInputs off: the autofocused field opens the keyboard while the drawer is still sliding in, and vaul then
+    // repositionInputs off: a field focused early opens the keyboard while the drawer is still sliding in, and vaul then
     // sizes the drawer to the gap between its half-risen top and the keyboard, leaving a few pixels; iOS keeps the field in view itself
     <Drawer open={open} onOpenChange={(o) => !o && onClose()} repositionInputs={false}>
       <DrawerContent className="mx-auto max-h-[92dvh] outline-none max-w-xl border-0 bg-panel data-[vaul-drawer-direction=bottom]:inset-x-2 data-[vaul-drawer-direction=bottom]:rounded-t-[40px] data-[vaul-drawer-direction=bottom]:border-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -159,7 +159,7 @@ function GiftForm({
   return (
     <form onSubmit={submit} className="flex flex-col gap-4 pb-1">
       <Field id="gift-name" label={t.gift}>
-        <Input id="gift-name" name="name" required autoFocus={!gift} defaultValue={gift?.name} placeholder={t.giftExample} className={field} autoComplete="off" enterKeyHint="done" />
+        <Input id="gift-name" name="name" required defaultValue={gift?.name} placeholder={t.giftExample} className={field} autoComplete="off" enterKeyHint="done" />
       </Field>
 
       <ToggleGroup
@@ -388,7 +388,6 @@ function AddGiftFlow({ person, onSave, onClose }: { person: string; onSave: (gif
             value={name}
             onChange={(event) => setName(event.target.value)}
             required
-            autoFocus
             placeholder={t.giftExample}
             className={field}
             autoComplete="off"
@@ -527,7 +526,6 @@ function AddPersonFlow({ onSave, onClose }: { onSave: (name: string, photo?: str
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 required
-                autoFocus
                 placeholder={t.theirNameExample}
                 className={field}
                 autoComplete="off"
@@ -587,7 +585,6 @@ function AddPersonFlow({ onSave, onClose }: { onSave: (name: string, photo?: str
                   aria-label={t.firstGiftIdea}
                   value={idea}
                   onChange={(event) => setIdea(event.target.value)}
-                  autoFocus
                   placeholder={t.ideaExample}
                   className={field}
                   autoComplete="off"
@@ -730,7 +727,7 @@ function PersonForm({ state, onSave }: { state: PersonSheetState; onSave: (name:
         />
       </div>
       <Field id="person-name" label={t.name}>
-        <Input id="person-name" name="name" required autoFocus={!state.id} defaultValue={state.name} placeholder={t.nameExample} className={field} autoComplete="off" enterKeyHint="done" />
+        <Input id="person-name" name="name" required defaultValue={state.name} placeholder={t.nameExample} className={field} autoComplete="off" enterKeyHint="done" />
       </Field>
       <button type="submit" className={`${action} pop bg-orange text-paper`}>
         <Check className="size-5" /> {state.id ? t.save : t.addPersonButton}

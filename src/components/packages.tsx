@@ -122,7 +122,6 @@ function ParcelCard({
               value={gift.parcelNote ?? ""}
               onChange={(e) => onNote(e.target.value || undefined)}
               rows={3}
-              autoFocus
               placeholder={t.parcelNoteExample}
               className="resize-none rounded-[20px] border-[1.5px] border-dotted border-ink bg-transparent px-4 py-3 text-base font-medium shadow-none md:text-base"
             />
