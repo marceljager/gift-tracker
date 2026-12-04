@@ -470,9 +470,10 @@ export function PersonHero({
         </motion.span>
       )}
 
+      {/* on iOS 27.3 the open Duo draws under its 84pt status column (951 - 867), so the top controls keep clear of it */}
       <motion.div
         ref={bar}
-        className="pointer-events-auto absolute inset-x-0 top-0 z-10 px-4 pt-[max(15px,env(safe-area-inset-top))] pb-2 pl-[max(14px,env(safe-area-inset-left))] pr-[max(14px,env(safe-area-inset-right))] md:px-14"
+        className="pointer-events-auto absolute inset-x-0 top-0 z-10 px-4 pt-[max(15px,env(safe-area-inset-top))] pb-2 pl-[max(14px,env(safe-area-inset-left))] pr-[max(14px,env(safe-area-inset-right))] md:px-14 duo-open:pr-[max(3.5rem,calc(100vw-851px))]!"
       >
         <nav
           ref={row}
@@ -492,7 +493,7 @@ export function PersonHero({
       </motion.div>
 
       {/* name in the middle column, the camera in the right one, so both sit on one line */}
-      <div className="mx-auto grid aspect-square max-h-[30rem] w-full max-w-[1440px] grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] content-end items-center gap-2 px-4 pt-[calc(env(safe-area-inset-top)+4rem)] pb-6 md:aspect-auto md:h-96 md:px-14 md:pb-10">
+      <div className="mx-auto grid aspect-square max-h-[30rem] w-full max-w-[1440px] grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] content-end items-center gap-2 px-4 pt-[calc(env(safe-area-inset-top)+4rem)] pb-6 md:aspect-auto md:h-96 md:px-14 duo-open:pr-[max(3.5rem,calc(100vw-851px))]! md:pb-10">
         <motion.h1
           ref={name}
           style={{ y: nameY, scale: nameScale }}
