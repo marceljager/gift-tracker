@@ -252,7 +252,7 @@ function Screen() {
             {page ? (
               // tab pages: the nav bar is the way back, so no back button
               <div className={`${wrap} pt-[calc(max(0.75rem,env(safe-area-inset-top))+1.5rem)]`}>
-                <div className="mx-auto flex max-w-xl flex-col gap-8">
+                <div className="mx-auto flex max-w-[1328px] flex-col gap-8">
                   <h1 className="display section-heading text-title">
                     {{ stats: t.stats, packages: t.onTheWay, settings: t.settings }[page]}
                   </h1>
@@ -495,7 +495,7 @@ function Screen() {
         initial={false}
         animate={{ y: current && !page ? "160%" : 0 }}
         transition={{ type: "spring", stiffness: 420, damping: 38 }}
-        className={`fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-sm duo-open:bottom-3 duo-open:left-auto duo-open:w-auto duo-open:flex-col duo-open:gap-2 items-center justify-between p-2 text-ink ${GLASS}`}
+        className={`fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-sm duo-open:bottom-12 duo-open:left-auto duo-open:w-auto duo-open:flex-col duo-open:gap-2 items-center justify-between p-2 text-ink ${GLASS}`}
       >
         <button
           type="button"
