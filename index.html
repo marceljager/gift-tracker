@@ -4,14 +4,47 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#e2e2df" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Gifts" />
-    <title>Christmas gifts</title>
+    <title>Christmas Gift Tracker: Plan, Buy and Track Every Gift</title>
+    <meta
+      name="description"
+      content="Keep your Christmas shopping in one list: gift ideas for each person, what you've bought, what's on the way, and how much you've spent. Free, and it stays on your phone."
+    />
+    <link rel="canonical" href="https://marceljager.github.io/gift-tracker/" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://marceljager.github.io/gift-tracker/" />
+    <meta property="og:title" content="Christmas Gift Tracker" />
+    <meta
+      property="og:description"
+      content="Gift ideas for everyone on your list, what's bought, what's on the way, and the days left until Christmas."
+    />
+    <meta name="twitter:card" content="summary" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Christmas Gift Tracker",
+        "url": "https://marceljager.github.io/gift-tracker/",
+        "description": "Plan Christmas gifts for everyone on your list and track each one from idea to bought to delivered.",
+        "applicationCategory": "LifestyleApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "inLanguage": ["en", "cs"],
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CZK" }
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <h1>Christmas Gift Tracker</h1>
+      <p>Add everyone on your list, then a gift idea for each, and track every gift from idea to bought to delivered. Turn on JavaScript to use it.</p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
