@@ -310,7 +310,7 @@ function Screen() {
               </>
             ) : (
               <>
-                <div className={`${wrap} pt-3`}>
+                <div className={`${wrap} pt-[max(0.75rem,env(safe-area-inset-top))]`}>
                   {people.length === 0 ? (
                     <Welcome
                       onAdd={() => openPerson()}
