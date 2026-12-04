@@ -15,13 +15,13 @@ export function loadSettings(): Settings {
   try {
     const data = JSON.parse(localStorage.getItem(KEY) ?? '{}')
     return {
-      theme: THEMES.includes(data.theme) ? data.theme : 'berry',
+      theme: THEMES.includes(data.theme) ? data.theme : 'christmas',
       lang: LANGS.includes(data.lang) ? data.lang : defaultLang(),
       countdown: DAY.test(data.countdown) ? data.countdown : undefined,
       prices: data.prices !== false,
     }
   } catch {
-    return { theme: 'berry', lang: defaultLang(), prices: true }
+    return { theme: 'christmas', lang: defaultLang(), prices: true }
   }
 }
 
