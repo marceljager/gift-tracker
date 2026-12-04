@@ -32,7 +32,9 @@ function Sheet({
   hideTitle?: boolean
 }) {
   return (
-    <Drawer open={open} onOpenChange={(o) => !o && onClose()}>
+    // repositionInputs off: the autofocused field opens the keyboard while the drawer is still sliding in, and vaul then
+    // sizes the drawer to the gap between its half-risen top and the keyboard, leaving a few pixels; iOS keeps the field in view itself
+    <Drawer open={open} onOpenChange={(o) => !o && onClose()} repositionInputs={false}>
       <DrawerContent className="mx-auto max-h-[92dvh] outline-none max-w-xl border-0 bg-panel data-[vaul-drawer-direction=bottom]:inset-x-2 data-[vaul-drawer-direction=bottom]:rounded-t-[40px] data-[vaul-drawer-direction=bottom]:border-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <DrawerHeader className={`px-6 pt-6 text-left ${hideTitle ? 'sr-only' : 'pb-6'} group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left`}>
           <div className="flex items-start justify-between gap-4">

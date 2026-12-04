@@ -311,7 +311,12 @@ function Screen() {
               <>
                 <div className={`${wrap} pt-3`}>
                   {people.length === 0 ? (
-                    <Welcome onAdd={() => openPerson()} countdown={settings.countdown} />
+                    <Welcome
+                      onAdd={() => openPerson()}
+                      countdown={settings.countdown}
+                      lang={settings.lang}
+                      onLang={(lang) => setSettings({ ...settings, lang })}
+                    />
                   ) : (
                   <Overview
                     label={t.overview}

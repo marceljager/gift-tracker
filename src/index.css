@@ -211,6 +211,10 @@
   html {
     @apply font-sans;
     }
+  /* titles break into even lines, so a long Czech title never leaves one word alone on the last line */
+  h1, h2, h3, h4, [data-slot="drawer-title"] {
+    text-wrap: balance;
+    }
 }
 
 @layer base {
@@ -252,6 +256,7 @@
 
 /* Compact ultrabold display; normal tracking */
 @utility display {
+  text-wrap: balance;
   font-family: var(--font-display);
   font-weight: 800;
   font-feature-settings: "ss06", "ss10";

@@ -3,7 +3,7 @@ import { animate, motion, useReducedMotion } from "motion/react";
 import { SlidingNumber } from "@animate-ui/react/primitives/texts/sliding-number";
 import { kc } from "@/lib/gifts";
 import { countdownDate, daysLeft } from "@/lib/settings";
-import { useT } from "@/lib/i18n";
+import { DICTS, LANGS, useT, type Lang } from "@/lib/i18n";
 import {
   BagDoodle,
   GiftDoodle,
@@ -236,7 +236,17 @@ export function Countdown({ countdown }: { countdown?: string }) {
  * The home screen before anyone is on the list: no card, just the clock and the question straight on the canvas,
  * and the one action, centred in the space above the nav bar.
  */
-export function Welcome({ onAdd, countdown }: { onAdd: () => void; countdown?: string }) {
+export function Welcome({
+  onAdd,
+  countdown,
+  lang,
+  onLang,
+}: {
+  onAdd: () => void;
+  countdown?: string;
+  lang: Lang;
+  onLang: (lang: Lang) => void;
+}) {
   const t = useT();
   const days = daysLeft(countdown);
   return (
@@ -245,7 +255,8 @@ export function Welcome({ onAdd, countdown }: { onAdd: () => void; countdown?: s
         <GiftDoodle aria-hidden className="rough size-24 -rotate-6 animate-float motion-reduce:animate-none" />
         <Sparkle aria-hidden className="rough absolute -top-1 -right-6 size-5 animate-twinkle text-highlight motion-reduce:animate-none" />
       </span>
-      <h2 className="display text-[3.5rem] leading-[0.94] text-balance">
+      {/* shrinks on narrow screens so the question always fits on two lines: its longest Czech line is about 5.2em wide */}
+      <h2 className="display text-[min(3.5rem,calc((100vw-2rem)/6))] leading-[0.94] text-balance">
         {days !== null && (
           <span className="block text-highlight">{days === 0 ? t.today : t.daysLeft(days)}.</span>
         )}
@@ -255,6 +266,22 @@ export function Welcome({ onAdd, countdown }: { onAdd: () => void; countdown?: s
       <button type="button" onClick={onAdd} className="capsule pop bg-orange text-paper">
         <PersonPlusDoodle className="rough-sm size-6" /> {t.addPerson}
       </button>
+      {/* a first visit may land in the wrong language: switch it here, before digging into settings */}
+      <div role="radiogroup" aria-label={t.language} className="flex gap-1 text-sm">
+        {LANGS.map((code) => (
+          <button
+            key={code}
+            type="button"
+            role="radio"
+            aria-checked={lang === code}
+            lang={code}
+            onClick={() => onLang(code)}
+            className={`capsule h-9 px-3 ${lang === code ? "bg-ink/8 text-ink" : "text-muted-foreground hover:text-ink"}`}
+          >
+            {DICTS[code].languageName}
+          </button>
+        ))}
+      </div>
     </section>
   );
 }
@@ -265,7 +292,7 @@ export function EmptyState({ Icon, title, body }: { Icon: typeof GiftDoodle; tit
     <div className="flex min-h-[calc(100dvh-16rem-env(safe-area-inset-bottom))] flex-col items-center justify-center gap-4 text-center">
       <Icon aria-hidden className="rough size-16 text-ink" />
       <div className="flex flex-col items-center gap-1">
-        {title && <p className="font-medium">{title}</p>}
+        {title && <p className="font-medium text-balance">{title}</p>}
         <p className="max-w-xs text-balance text-muted-foreground">{body}</p>
       </div>
     </div>
