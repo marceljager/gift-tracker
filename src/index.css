@@ -31,10 +31,12 @@
 }
 @custom-variant night (&:where([data-theme="night"] *));
 @custom-variant christmas (&:where([data-theme="christmas"] *));
-/* the open iPhone Duo as a home screen app: 867×669pt beside the status column (iOS 27.2),
-   or the whole 951×669pt screen on iOS 27.3, where content runs under the status column and the bar sits in the free space below it
-   the height is a range: on 27.3 the bar dropped back to the bottom while a page scrolled, so the viewport height likely moves off 669pt */
+/* the iPhone Duo as a home screen app. Open: 867×669pt beside the status column (iOS 27.2), or the whole 951pt width on 27.3,
+   which draws under the column. Closed: 382×678pt beside it, or the whole 466pt. Heights are ranges: on 27.3 the bar
+   dropped back to the bottom while a page scrolled, so the viewport height likely moves. `duo` is either one: the nav goes upright on the right */
 @custom-variant duo-open (@media (display-mode: standalone) and (600px <= height <= 760px) and (867px <= width <= 951px));
+@custom-variant duo-closed (@media (display-mode: standalone) and (600px <= height <= 760px) and (380px <= width <= 466px));
+@custom-variant duo (@media (display-mode: standalone) and (600px <= height <= 760px) and ((867px <= width <= 951px) or (380px <= width <= 466px)));
 
 @theme inline {
     --font-sans: 'DM Sans Variable', -apple-system, system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;

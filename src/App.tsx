@@ -57,7 +57,7 @@ import { load, save, totals, type Gift, type Person } from "@/lib/gifts";
 
 // on the open Duo the vertical nav sits under the status column (64pt bar, 16pt from the edge, centred on it), so content keeps 96pt clear there
 const wrap =
-  "mx-auto w-full max-w-[1440px] px-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:px-14 duo-open:pr-[96px]!";
+  "mx-auto w-full max-w-[1440px] px-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:px-14 duo:pr-[96px]!";
 
 // The app restores each screen's scroll itself; the browser's own restore on back would scroll the leaving page first.
 history.scrollRestoration = "manual";
@@ -496,7 +496,7 @@ function Screen() {
         initial={false}
         animate={{ y: current && !page ? "160%" : 0 }}
         transition={{ type: "spring", stiffness: 420, damping: 38 }}
-        className={`fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-sm duo-open:bottom-12 duo-open:left-auto duo-open:right-4 duo-open:w-auto duo-open:flex-col duo-open:gap-2 items-center justify-between p-2 text-ink ${GLASS}`}
+        className={`fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-sm duo:bottom-12 duo:left-auto duo:right-4 duo:w-auto duo:flex-col duo:gap-2 items-center justify-between p-2 text-ink ${GLASS}`}
       >
         <button
           type="button"
@@ -507,7 +507,7 @@ function Screen() {
               ? window.scrollTo({ top: 0, behavior: "smooth" })
               : home()
           }
-          className={`grid h-12 w-16 place-items-center duo-open:w-12 rounded-[24px] transition-colors duration-100 hover:bg-ink/10 ${screen === "list" ? "bg-ink/10" : "text-ink/55"}`}
+          className={`grid h-12 w-16 place-items-center duo:w-12 rounded-[24px] transition-colors duration-100 hover:bg-ink/10 ${screen === "list" ? "bg-ink/10" : "text-ink/55"}`}
         >
           <HomeDoodle className="size-6" />
         </button>
@@ -516,7 +516,7 @@ function Screen() {
           aria-label={t.stats}
           aria-current={page === "stats" ? "page" : undefined}
           onClick={() => openTab("stats")}
-          className={`grid h-12 w-16 place-items-center duo-open:w-12 rounded-[24px] transition-colors duration-100 hover:bg-ink/10 hover:text-ink ${page === "stats" ? "bg-ink/10" : "text-ink/55"}`}
+          className={`grid h-12 w-16 place-items-center duo:w-12 rounded-[24px] transition-colors duration-100 hover:bg-ink/10 hover:text-ink ${page === "stats" ? "bg-ink/10" : "text-ink/55"}`}
         >
           <ChartDoodle className="size-6" />
         </button>
@@ -532,7 +532,7 @@ function Screen() {
           }
           aria-current={page === "packages" ? "page" : undefined}
           onClick={() => openTab("packages")}
-          className={`relative grid h-12 w-16 place-items-center duo-open:w-12 rounded-[24px] transition-colors duration-100 hover:bg-ink/10 hover:text-ink ${page === "packages" ? "bg-ink/10" : "text-ink/55"}`}
+          className={`relative grid h-12 w-16 place-items-center duo:w-12 rounded-[24px] transition-colors duration-100 hover:bg-ink/10 hover:text-ink ${page === "packages" ? "bg-ink/10" : "text-ink/55"}`}
         >
           <TruckDoodle className="size-6" />
           {parcels.length > 0 && (
@@ -549,7 +549,7 @@ function Screen() {
           aria-label={t.settings}
           aria-current={page === "settings" ? "page" : undefined}
           onClick={() => openTab("settings")}
-          className={`grid h-12 w-16 place-items-center duo-open:w-12 rounded-[24px] transition-colors duration-100 hover:bg-ink/10 hover:text-ink ${page === "settings" ? "bg-ink/10" : "text-ink/55"}`}
+          className={`grid h-12 w-16 place-items-center duo:w-12 rounded-[24px] transition-colors duration-100 hover:bg-ink/10 hover:text-ink ${page === "settings" ? "bg-ink/10" : "text-ink/55"}`}
         >
           <Settings2 className="size-6" />
         </button>

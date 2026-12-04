@@ -250,13 +250,13 @@ export function Welcome({
   const t = useT();
   const days = daysLeft(countdown);
   return (
-    <section className="mx-auto flex min-h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom)-env(safe-area-inset-top))] duo-open:min-h-[calc(100dvh-1.5rem-env(safe-area-inset-top))] max-w-xl flex-col items-center justify-center gap-6 text-center">
+    <section className="mx-auto flex min-h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom)-env(safe-area-inset-top))] duo:min-h-[calc(100dvh-1.5rem-env(safe-area-inset-top))] max-w-xl flex-col items-center justify-center gap-6 text-center">
       <span className="relative">
         <GiftDoodle aria-hidden className="rough size-24 -rotate-6 animate-float motion-reduce:animate-none" />
         <Sparkle aria-hidden className="rough absolute -top-1 -right-6 size-5 animate-twinkle text-highlight motion-reduce:animate-none" />
       </span>
       {/* shrinks on narrow screens so the question always fits on two lines: its longest Czech line is about 5.2em wide */}
-      <h2 className="display text-[min(3.5rem,calc((100vw-2rem)/6))] leading-[0.94] text-balance">
+      <h2 className="display text-[min(3rem,calc((100vw-2rem)/7))] leading-[0.94] text-balance">
         {days !== null && (
           <span className="block text-highlight">{days === 0 ? t.today : t.daysLeft(days)}.</span>
         )}
