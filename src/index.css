@@ -31,6 +31,9 @@
 }
 @custom-variant night (&:where([data-theme="night"] *));
 @custom-variant christmas (&:where([data-theme="christmas"] *));
+/* the open iPhone Duo as a home screen app: 867×669pt beside the status column (iOS 27.2),
+   or the whole 951×669pt screen on iOS 27.3, where content runs under the status column and the bar sits in the free space below it */
+@custom-variant duo-open (@media (display-mode: standalone) and (height: 669px) and (867px <= width <= 951px));
 
 @theme inline {
     --font-sans: 'DM Sans Variable', -apple-system, system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;

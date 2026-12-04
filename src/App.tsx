@@ -485,7 +485,9 @@ function Screen() {
         </AnimatePresence>
       </main>
 
-      {/* Floating tab bar, inset 10px: a touch wider than the 16px content column. home, add a person, settings. Radius 32 = 24 (buttons) + 8 (padding). */}
+      {/* Floating tab bar, inset 10px: a touch wider than the 16px content column. home, add a person, settings. Radius 32 = 24 (buttons) + 8 (padding).
+          On an open iPhone Duo run from the home screen it stands upright in the bottom right corner, under the status column,
+          clear of the centred home bar, so it can drop below the 34pt safe strip. */}
       {/* tucked away below the screen on a person page, where the back button leads home */}
       <motion.nav
         aria-label={t.appTitle}
@@ -493,7 +495,7 @@ function Screen() {
         initial={false}
         animate={{ y: current && !page ? "160%" : 0 }}
         transition={{ type: "spring", stiffness: 420, damping: 38 }}
-        className={`fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-sm items-center justify-between p-2 text-ink ${GLASS}`}
+        className={`fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-sm duo-open:bottom-3 duo-open:left-auto duo-open:w-auto duo-open:flex-col duo-open:gap-2 items-center justify-between p-2 text-ink ${GLASS}`}
       >
         <button
           type="button"
@@ -504,7 +506,7 @@ function Screen() {
               ? window.scrollTo({ top: 0, behavior: "smooth" })
               : home()
           }
-          className={`grid h-12 w-16 place-items-center rounded-[24px] transition-colors duration-100 hover:bg-ink/10 ${screen === "list" ? "bg-ink/10" : "text-ink/55"}`}
+          className={`grid h-12 w-16 place-items-center duo-open:w-12 rounded-[24px] transition-colors duration-100 hover:bg-ink/10 ${screen === "list" ? "bg-ink/10" : "text-ink/55"}`}
         >
           <HomeDoodle className="size-6" />
         </button>
@@ -513,7 +515,7 @@ function Screen() {
           aria-label={t.stats}
           aria-current={page === "stats" ? "page" : undefined}
           onClick={() => openTab("stats")}
-          className={`grid h-12 w-16 place-items-center rounded-[24px] transition-colors duration-100 hover:bg-ink/10 hover:text-ink ${page === "stats" ? "bg-ink/10" : "text-ink/55"}`}
+          className={`grid h-12 w-16 place-items-center duo-open:w-12 rounded-[24px] transition-colors duration-100 hover:bg-ink/10 hover:text-ink ${page === "stats" ? "bg-ink/10" : "text-ink/55"}`}
         >
           <ChartDoodle className="size-6" />
         </button>
@@ -529,7 +531,7 @@ function Screen() {
           }
           aria-current={page === "packages" ? "page" : undefined}
           onClick={() => openTab("packages")}
-          className={`relative grid h-12 w-16 place-items-center rounded-[24px] transition-colors duration-100 hover:bg-ink/10 hover:text-ink ${page === "packages" ? "bg-ink/10" : "text-ink/55"}`}
+          className={`relative grid h-12 w-16 place-items-center duo-open:w-12 rounded-[24px] transition-colors duration-100 hover:bg-ink/10 hover:text-ink ${page === "packages" ? "bg-ink/10" : "text-ink/55"}`}
         >
           <TruckDoodle className="size-6" />
           {parcels.length > 0 && (
@@ -546,7 +548,7 @@ function Screen() {
           aria-label={t.settings}
           aria-current={page === "settings" ? "page" : undefined}
           onClick={() => openTab("settings")}
-          className={`grid h-12 w-16 place-items-center rounded-[24px] transition-colors duration-100 hover:bg-ink/10 hover:text-ink ${page === "settings" ? "bg-ink/10" : "text-ink/55"}`}
+          className={`grid h-12 w-16 place-items-center duo-open:w-12 rounded-[24px] transition-colors duration-100 hover:bg-ink/10 hover:text-ink ${page === "settings" ? "bg-ink/10" : "text-ink/55"}`}
         >
           <Settings2 className="size-6" />
         </button>

@@ -136,9 +136,9 @@ const host = (link: string) => new URL(link).hostname.replace(/^www\./, "");
 /** Two tiles per line on a phone, more on wider screens. */
 export const PEOPLE_GRID = "grid-cols-2 md:grid-cols-4 lg:grid-cols-6";
 
-/** Frosted floating glass, shared by the bottom nav and a person's sticky header. */
+/** Frosted floating glass for the bottom nav; the shadow stays tight, so it never spills into the home bar strip below. */
 export const GLASS =
-  "rounded-[32px] bg-panel/60 shadow-[0_16px_40px_-12px_rgb(7_6_7/0.3),inset_0_1px_0_rgb(255_255_255/0.7)] ring-1 ring-ink/10 backdrop-blur-xl backdrop-saturate-150 night:bg-panel/90 night:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)] night:ring-ink/8";
+  "rounded-[32px] bg-panel/60 shadow-[0_2px_16px_-6px_rgb(7_6_7/0.22),inset_0_1px_0_rgb(255_255_255/0.7)] ring-1 ring-ink/10 backdrop-blur-xl backdrop-saturate-150 night:bg-panel/90 night:shadow-[0_2px_16px_-6px_rgb(0_0_0/0.6)] night:ring-ink/8";
 
 /**
  * A person on the main list as a photo tile. The job is a gift for everyone, so the tile says what is left to buy,

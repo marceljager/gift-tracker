@@ -429,16 +429,17 @@ export function SnowDoodle({ className = "", ...props }: Doodle) {
 }
 
 /** Christmas only: a light snowfall behind everything, in a pale icy blue-gray (white would vanish on the white canvas). Placed once per app; reduced motion turns it off. */
-const FLAKES = Array.from({ length: 28 }, () => ({
+// quiet on purpose: a few small, half-faded flakes, so the snow sits behind the content
+const FLAKES = Array.from({ length: 20 }, () => ({
   left: Math.random() * 100,
-  size: 3 + Math.random() * 5,
+  size: 2.5 + Math.random() * 3.5,
   duration: 10 + Math.random() * 12,
   delay: -Math.random() * 22,
   drift: (Math.random() * 2 - 1) * 40,
 }));
 export function Snowfall() {
   return (
-    <div aria-hidden className="snowfall pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+    <div aria-hidden className="snowfall pointer-events-none fixed inset-0 -z-10 overflow-hidden opacity-50">
       {FLAKES.map((f, i) => (
         <span
           key={i}
