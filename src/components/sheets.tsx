@@ -1,0 +1,795 @@
+import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
+import { Input } from '@/components/ui/input'
+import { BoxDoodle, BulbDoodle, ScissorsDoodle, FaceDoodle, GiftDoodle, Sparkle, SnowDoodle, TruckDoodle } from '@/components/naive'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { CalendarDoodle as Calendar, PhoneDoodle } from '@/components/naive'
+import { ArrowLeftDoodle as ArrowLeft, ArrowRightDoodle as ArrowRight, CameraDoodle as Camera, CheckDoodle as Check, GlobeDoodle as Globe, PinDoodle as MapPin, PlusDoodle as Plus, ScissorsDoodle as Scissors, TrashDoodle as Trash2, XDoodle as X } from '@/components/naive'
+import { AnimatePresence, motion } from 'motion/react'
+import { StepLabel, stepClass } from '@/components/person-card'
+import { countdownDate, toDay, type Settings, type Theme } from '@/lib/settings'
+import { DICTS, LANGS, useT, type Dict } from '@/lib/i18n'
+import { cleanLink, isPhoto, parsePrice, sourceOf, STEPS, toPhoto, type Gift, type Source, type Step } from '@/lib/gifts'
+
+const field = 'h-14 rounded-[28px] border-[1.5px] border-dotted border-ink bg-transparent px-6 text-base font-medium shadow-none md:text-base' // 16px keeps iOS from zooming in
+const action = 'capsule h-14 px-6'
+
+function Sheet({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  hideTitle,
+}: {
+  open: boolean
+  onClose: () => void
+  title: string
+  description: string
+  children: ReactNode
+  hideTitle?: boolean
+}) {
+  return (
+    <Drawer open={open} onOpenChange={(o) => !o && onClose()}>
+      <DrawerContent className="mx-auto max-h-[92dvh] outline-none max-w-xl border-0 bg-panel data-[vaul-drawer-direction=bottom]:inset-x-2 data-[vaul-drawer-direction=bottom]:rounded-t-[40px] data-[vaul-drawer-direction=bottom]:border-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <DrawerHeader className={`px-6 pt-6 text-left ${hideTitle ? 'sr-only' : 'pb-6'} group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left`}>
+          <div className="flex items-start justify-between gap-4">
+            <DrawerTitle className="display text-[2.5rem] leading-none">{title}</DrawerTitle>
+            <span aria-hidden className="rough-sm flex shrink-0 items-start gap-1 text-ink/35">
+              <SnowDoodle className="size-6 -rotate-12" />
+              <Sparkle className="mt-4 size-4" />
+            </span>
+          </div>
+          <DrawerDescription className="sr-only">{description}</DrawerDescription>
+        </DrawerHeader>
+        <div className="scroll-fade overflow-y-auto px-6">{children}</div>
+      </DrawerContent>
+    </Drawer>
+  )
+}
+
+function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id} className="text-base font-medium text-muted-foreground">
+        {label}
+      </Label>
+      {children}
+      {error && (
+        <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
+const SOURCES: { value: Source; label: keyof Dict; Icon: typeof Globe }[] = [
+  { value: 'link', label: 'online', Icon: Globe },
+  { value: 'place', label: 'aShop', Icon: MapPin },
+  { value: 'craft', label: 'makeIt', Icon: Scissors },
+]
+
+type SourceValue = { kind: Source; link: string; place: string }
+
+/** Where the gift comes from: a link, a place, or my own hands. One field follows the choice. */
+function SourcePicker({ value, onChange, error }: { value: SourceValue; onChange: (value: SourceValue) => void; error?: string }) {
+  const t = useT()
+  return (
+    <div className="flex flex-col gap-3">
+      <div role="radiogroup" aria-label={t.whereFromAria} className="flex gap-2">
+        {SOURCES.map(({ value: kind, label, Icon }) => (
+          <button
+            key={kind}
+            type="button"
+            role="radio"
+            aria-checked={value.kind === kind}
+            onClick={() => onChange({ ...value, kind })}
+            className={`capsule h-11 flex-1 px-3 ${value.kind === kind ? 'bg-ink text-paper' : 'dotted hover:bg-canvas'}`}
+          >
+            <Icon aria-hidden className="size-4 shrink-0" /> {t[label] as string}
+          </button>
+        ))}
+      </div>
+      {value.kind === 'link' && (
+        <>
+          <Input id="gift-link" aria-label={t.link} value={value.link} onChange={(e) => onChange({ ...value, link: e.target.value })} inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder={t.pasteLink} aria-invalid={!!error} aria-describedby={error && 'gift-link-error'} className={field} autoComplete="off" />
+          {error && (
+            <p id="gift-link-error" role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+        </>
+      )}
+      {value.kind === 'place' && (
+        <Input id="gift-place" aria-label={t.place} value={value.place} onChange={(e) => onChange({ ...value, place: e.target.value })} placeholder={t.placeExample} className={field} autoComplete="off" />
+      )}
+      {value.kind === 'craft' && <p className="text-muted-foreground">{t.craftHint}</p>}
+    </div>
+  )
+}
+
+/** The stored fields for a source choice; a bad link comes back as an error instead. */
+function readSource(t: Dict, value: SourceValue): { fields: Pick<Gift, 'link' | 'place' | 'craft'>; error?: string } {
+  if (value.kind === 'craft') return { fields: { craft: true } }
+  if (value.kind === 'place') return { fields: { place: value.place.trim() || undefined } }
+  const link = cleanLink(value.link)
+  return value.link.trim() && !link
+    ? { fields: {}, error: t.badLink }
+    : { fields: { link } }
+}
+
+function GiftForm({
+  gift,
+  onSave,
+  onDelete,
+}: {
+  gift?: Gift
+  onSave: (gift: Omit<Gift, 'id'>) => void
+  onDelete: () => void
+}) {
+  const t = useT()
+  const [step, setStep] = useState<Step>(gift?.step ?? 'idea')
+  const [errors, setErrors] = useState<{ price?: string; link?: string }>({})
+  const [source, setSource] = useState<SourceValue>({ kind: sourceOf(gift), link: gift?.link ?? '', place: gift?.place ?? '' })
+  const craft = source.kind === 'craft'
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+    const text = (name: string) => String(data.get(name) ?? '').trim()
+    const price = parsePrice(text('price'))
+    const where = readSource(t, source)
+    const bad = {
+      price: text('price') && price == null ? t.badPrice : undefined,
+      link: where.error,
+    }
+    setErrors(bad)
+    if (bad.price || bad.link || !text('name')) return
+    // a handmade gift has no "on the way": a bought one counts as not made yet
+    onSave({ name: text('name'), step, price, ...where.fields, note: text('note') || undefined })
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4 pb-1">
+      <Field id="gift-name" label={t.gift}>
+        <Input id="gift-name" name="name" required autoFocus={!gift} defaultValue={gift?.name} placeholder={t.giftExample} className={field} autoComplete="off" enterKeyHint="done" />
+      </Field>
+
+      <ToggleGroup
+        type="single"
+        value={step}
+        onValueChange={(value) => value && setStep(value as Step)}
+        aria-label={t.stepAria}
+        spacing={2}
+        className="w-full justify-start"
+      >
+        {STEPS.map((s) => (
+          <ToggleGroupItem
+            key={s}
+            value={s}
+            className="h-11 rounded-[22px] p-0 hover:bg-transparent data-[state=on]:bg-transparent"
+          >
+            <span className={s === step ? stepClass(s === 'idea' ? 'bought' : s) : `${stepClass('idea')} text-muted-foreground`}>
+              <StepLabel step={s} craft={craft} />
+            </span>
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+
+      <SourcePicker value={source} onChange={setSource} error={errors.link} />
+
+      <Field id="gift-price" label={t.price} error={errors.price}>
+        <Input id="gift-price" name="price" inputMode="decimal" defaultValue={gift?.price} placeholder={t.priceExample} aria-invalid={!!errors.price} aria-describedby={errors.price && 'gift-price-error'} className={`${field} tabular-nums`} autoComplete="off" />
+      </Field>
+
+      <Field id="gift-note" label={t.note}>
+        <Textarea id="gift-note" name="note" rows={2} defaultValue={gift?.note} placeholder={t.noteExample} className="resize-none rounded-[28px] border-[1.5px] border-dotted border-ink bg-transparent px-6 py-4 text-base font-medium shadow-none md:text-base" />
+      </Field>
+
+      <div className="flex gap-3 pt-1">
+        {gift && (
+          <button
+            type="button"
+            aria-label={t.deleteGift}
+            className="dotted grid size-14 shrink-0 place-items-center rounded-full transition-colors duration-100 hover:bg-canvas"
+            onClick={onDelete}
+          >
+            <Trash2 className="size-5" />
+          </button>
+        )}
+        <button type="submit" className={`${action} flex-1 bg-orange text-paper hover:bg-ink`}>
+          <Check className="size-5" /> {gift ? t.saveGift : t.addGift}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+export type GiftSheetState = { open: boolean; personId: string; personName: string; gift?: Gift; nonce: number }
+
+export function GiftSheet({
+  state,
+  onClose,
+  onSave,
+  onDelete,
+}: {
+  state: GiftSheetState
+  onClose: () => void
+  onSave: (gift: Omit<Gift, 'id'>) => void
+  onDelete: () => void
+}) {
+  const t = useT()
+  return state.gift ? (
+    <Sheet open={state.open} onClose={onClose} title={t.editGift} description={t.editGiftDescription}>
+      <GiftForm key={state.nonce} gift={state.gift} onSave={onSave} onDelete={onDelete} />
+    </Sheet>
+  ) : (
+    <Sheet open={state.open} onClose={onClose} title={t.addGiftFor(state.personName)} description={t.addGiftDescription} hideTitle>
+      <AddGiftFlow key={state.nonce} person={state.personName} onSave={onSave} onClose={onClose} />
+    </Sheet>
+  )
+}
+
+export type PersonSheetState = { open: boolean; id?: string; name?: string; photo?: string; nonce: number }
+
+export function PersonSheet({
+  state,
+  onClose,
+  onSave,
+}: {
+  state: PersonSheetState
+  onClose: () => void
+  onSave: (name: string, photo?: string, idea?: string) => void
+}) {
+  const t = useT()
+  return state.id ? (
+    <Sheet open={state.open} onClose={onClose} title={t.editPerson} description={t.editPersonDescription}>
+      <PersonForm key={state.nonce} state={state} onSave={onSave} />
+    </Sheet>
+  ) : (
+    <Sheet open={state.open} onClose={onClose} title={t.addPersonTitle} description={t.addPersonDescription} hideTitle>
+      <AddPersonFlow key={state.nonce} onSave={onSave} onClose={onClose} />
+    </Sheet>
+  )
+}
+
+const STEP_COUNT = 3
+
+/** Shared frame for the add flows: back arrow on top, one screen at a time, step dots under it. */
+function Wizard({ step, count, onBack, children }: { step: number; count: number; onBack: () => void; children: ReactNode }) {
+  const t = useT()
+  // the sheet grows and shrinks with each step instead of jumping
+  const inner = useRef<HTMLDivElement>(null)
+  const [height, setHeight] = useState<number | 'auto'>('auto')
+  useLayoutEffect(() => {
+    const el = inner.current!
+    const observer = new ResizeObserver(() => setHeight(el.offsetHeight))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  return (
+    // the -m-2/p-2 pair keeps focus rings from being clipped by the height animation
+    <motion.div
+      animate={{ height }}
+      initial={false}
+      transition={{ type: 'spring', stiffness: 700, damping: 30, mass: 0.6 }}
+      className="-m-2 overflow-hidden"
+    >
+    <div ref={inner} className="relative flex flex-col gap-6 p-2 pt-4 pb-3">
+      {step > 0 && step < count && (
+        <button type="button" onClick={onBack} aria-label={t.back} className="-mb-2 -ml-2 grid size-11 place-items-center rounded-full hover:bg-canvas">
+          <ArrowLeft className="size-5" />
+        </button>
+      )}
+      {/* a cross-fade, no slide: the old step fades out in place while the new one fades in, so there is never a blank frame */}
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.div
+          key={step}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1, transition: { duration: 0.22, delay: 0.06, ease: 'easeOut' } }}
+          exit={{ opacity: 0, transition: { duration: 0.14, ease: 'easeOut' } }}
+        >
+          {children}
+        </motion.div>
+      </AnimatePresence>
+      {step < count && (
+        <ol aria-label={t.stepOf(step + 1, count)} className="flex justify-center gap-2 pb-1">
+          {Array.from({ length: count }, (_, i) => (
+            <li
+              key={i}
+              aria-current={i === step ? 'step' : undefined}
+              className={`size-2 rounded-full transition-colors duration-300 ${i === step ? 'bg-ink' : i < step ? 'bg-ink/40' : 'bg-ink/15'}`}
+            />
+          ))}
+        </ol>
+      )}
+    </div>
+    </motion.div>
+  )
+}
+
+const heading = 'display text-[2.5rem] leading-[0.95]'
+
+type Choice = { step: Step; label: keyof Dict; hint: keyof Dict; Icon: typeof BulbDoodle }
+const CHOICES: Choice[] = [
+  { step: 'idea', label: 'justAnIdea', hint: 'hintStillToBuy', Icon: BulbDoodle },
+  { step: 'bought', label: 'stepBought', hint: 'hintOnTheWay', Icon: TruckDoodle },
+  { step: 'received', label: 'alreadyHome', hint: 'readyToWrap', Icon: BoxDoodle },
+]
+// handmade gifts take the same steps; only the middle one reads "Crafted"
+const CRAFT_CHOICES: Choice[] = [
+  { step: 'idea', label: 'justAnIdea', hint: 'stillToMake', Icon: BulbDoodle },
+  { step: 'bought', label: 'stepCrafted', hint: 'madeIt', Icon: ScissorsDoodle },
+  { step: 'received', label: 'alreadyHome', hint: 'readyToWrap', Icon: BoxDoodle },
+]
+
+/** Adding a gift, one question per screen: what, the details, how far along. */
+function AddGiftFlow({ person, onSave, onClose }: { person: string; onSave: (gift: Omit<Gift, 'id'>) => void; onClose: () => void }) {
+  const t = useT()
+  const [step, setStep] = useState(0)
+  const [name, setName] = useState('')
+  const [details, setDetails] = useState({ price: '', note: '' })
+  const [source, setSource] = useState<SourceValue>({ kind: 'link', link: '', place: '' })
+  const [errors, setErrors] = useState<{ price?: string; link?: string }>({})
+  const [saved, setSaved] = useState<Step>('idea')
+  const what = name.trim()
+  const price = parsePrice(details.price)
+  const choices = source.kind === 'craft' ? CRAFT_CHOICES : CHOICES
+
+  const checkDetails = () => {
+    const bad = {
+      price: details.price.trim() && price == null ? t.badPrice : undefined,
+      link: readSource(t, source).error,
+    }
+    setErrors(bad)
+    if (!bad.price && !bad.link) setStep(2)
+  }
+  const finish = (gift: Step) => {
+    onSave({ name: what, step: gift, price, ...readSource(t, source).fields, note: details.note.trim() || undefined })
+    setSaved(gift)
+    setStep(3)
+  }
+  const again = () => {
+    setName('')
+    setDetails({ price: '', note: '' })
+    setSource({ kind: 'link', link: '', place: '' })
+    setErrors({})
+    setStep(0)
+  }
+
+  return (
+    <Wizard step={step} count={3} onBack={() => setStep(step - 1)}>
+      {step === 0 && (
+        <form
+          className="flex flex-col gap-6"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (what) setStep(1)
+          }}
+        >
+          <div className="flex flex-col gap-3">
+            <GiftDoodle className="rough size-16 -rotate-6 text-ink" />
+            <div>
+              <h2 className={heading}>{t.whatsTheIdea}</h2>
+              <p className="mt-2 truncate text-muted-foreground">{t.aGiftFor(person)}</p>
+            </div>
+          </div>
+          <Input
+            id="gift-name"
+            aria-label={t.gift}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            required
+            autoFocus
+            placeholder={t.giftExample}
+            className={field}
+            autoComplete="off"
+            enterKeyHint="next"
+          />
+          <button type="submit" disabled={!what} className={`${action} bg-orange text-paper hover:bg-ink disabled:opacity-40`}>
+            {t.next} <ArrowRight className="size-5" />
+          </button>
+        </form>
+      )}
+
+      {step === 1 && (
+        <form
+          className="flex flex-col gap-5"
+          onSubmit={(event) => {
+            event.preventDefault()
+            checkDetails()
+          }}
+        >
+          <div>
+            <h2 className={heading}>{t.anyDetails}</h2>
+            <p className="mt-2 text-muted-foreground">{t.allOptional}</p>
+          </div>
+          <div className="flex flex-col gap-2">
+            <p className="text-base font-medium text-muted-foreground">{t.whereFrom}</p>
+            <SourcePicker value={source} onChange={setSource} error={errors.link} />
+          </div>
+          <Field id="gift-price" label={t.price} error={errors.price}>
+            <Input id="gift-price" value={details.price} onChange={(e) => setDetails({ ...details, price: e.target.value })} inputMode="decimal" placeholder={t.priceExample} aria-invalid={!!errors.price} aria-describedby={errors.price && 'gift-price-error'} className={`${field} tabular-nums`} autoComplete="off" />
+          </Field>
+          <Field id="gift-note" label={t.note}>
+            <Textarea id="gift-note" value={details.note} onChange={(e) => setDetails({ ...details, note: e.target.value })} rows={2} placeholder={t.noteExample} className="resize-none rounded-[28px] border-[1.5px] border-dotted border-ink bg-transparent px-6 py-4 text-base font-medium shadow-none md:text-base" />
+          </Field>
+          <div className="flex gap-3">
+            <button type="button" onClick={() => setStep(2)} className={`${action} dotted flex-1 hover:bg-canvas`}>
+              {t.skip}
+            </button>
+            <button type="submit" className={`${action} flex-1 bg-orange text-paper hover:bg-ink`}>
+              {t.next} <ArrowRight className="size-5" />
+            </button>
+          </div>
+        </form>
+      )}
+
+      {step === 2 && (
+        <div className="flex flex-col gap-5">
+          <div>
+            <h2 className={heading}>{t.gotItYet}</h2>
+            <p className="mt-2 truncate text-muted-foreground">{t.tapToAdd(what)}</p>
+          </div>
+          <ul className="flex flex-col gap-3">
+            {choices.map(({ step: s, label, hint, Icon }) => (
+              <li key={s}>
+                <button type="button" onClick={() => finish(s)} className="dotted flex w-full items-center gap-4 rounded-[28px] px-5 py-4 text-left transition-colors duration-100 hover:bg-canvas">
+                  <Icon className="rough-sm size-8 shrink-0" />
+                  <span className="flex flex-col">
+                    <span className="font-medium">{t[label] as string}</span>
+                    <span className="text-sm text-muted-foreground">{t[hint] as string}</span>
+                  </span>
+                  <ArrowRight className="ml-auto size-5 shrink-0 text-muted-foreground" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {step === 3 && (
+        <div className="flex flex-col items-center gap-6 pt-2 text-center">
+          <div className="relative">
+            <GiftDoodle className="rough size-32 -rotate-6 text-ink" />
+            <Sparkle className="rough-sm absolute -top-2 -left-6 size-6 text-ink/50" />
+            <SnowDoodle className="rough-sm absolute top-4 -right-7 size-7 rotate-12 text-ink/40" />
+          </div>
+          <div role="status" className="min-w-0 max-w-full">
+            <h2 className={`${heading} text-balance`}>{t.addedFor(person)}</h2>
+            <p className="mt-2 truncate text-muted-foreground">
+              {what} · {t[choices.find((c) => c.step === saved)!.hint] as string}
+            </p>
+          </div>
+          <div className="flex w-full gap-3">
+            <button type="button" onClick={again} className={`${action} dotted flex-1 hover:bg-canvas`}>
+              <Plus className="size-5" /> {t.anotherIdea}
+            </button>
+            <button type="button" onClick={onClose} className={`${action} flex-1 bg-orange text-paper hover:bg-ink`}>
+              {t.done}
+            </button>
+          </div>
+        </div>
+      )}
+    </Wizard>
+  )
+}
+
+/** Adding a person is a short personal sequence: name, face, first idea, one screen each. */
+function AddPersonFlow({ onSave, onClose }: { onSave: (name: string, photo?: string, idea?: string) => void; onClose: () => void }) {
+  const t = useT()
+  const [step, setStep] = useState(0)
+  const [name, setName] = useState('')
+  const [photo, setPhoto] = useState<string>()
+  const [idea, setIdea] = useState('')
+  const [error, setError] = useState<string>()
+  const who = name.trim()
+
+  const finish = (withIdea: boolean) => {
+    onSave(who, photo, withIdea ? idea.trim() || undefined : undefined)
+    setStep(STEP_COUNT)
+  }
+  const again = () => {
+    setName('')
+    setPhoto(undefined)
+    setIdea('')
+    setStep(0)
+  }
+
+  return (
+    <Wizard step={step} count={STEP_COUNT} onBack={() => setStep(step - 1)}>
+          {step === 0 && (
+            <form
+              className="flex flex-col gap-6"
+              onSubmit={(event) => {
+                event.preventDefault()
+                if (who) setStep(1)
+              }}
+            >
+              <div className="flex flex-col gap-3">
+                <FaceDoodle seed="who" aria-hidden className="rough size-16 -rotate-6 text-ink" />
+                <h2 className="display text-[2.5rem] leading-[0.95]">{t.whosItFor}</h2>
+              </div>
+              <Input
+                id="person-name"
+                aria-label={t.theirName}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                required
+                autoFocus
+                placeholder={t.theirNameExample}
+                className={field}
+                autoComplete="off"
+                enterKeyHint="next"
+              />
+              <button type="submit" disabled={!who} className={`${action} bg-orange text-paper hover:bg-ink disabled:opacity-40`}>
+                {t.next} <ArrowRight className="size-5" />
+              </button>
+            </form>
+          )}
+
+          {step === 1 && (
+            <div className="flex flex-col gap-6">
+              <div>
+                <h2 className="display text-[2.5rem] leading-[0.95]">{t.addAPhoto}</h2>
+                <p className="mt-2 truncate text-muted-foreground">{t.easyToSpot(who)}</p>
+              </div>
+              <label className="group relative mx-auto grid aspect-square w-48 cursor-pointer place-items-center rounded-[40px] has-focus-visible:outline-2 has-focus-visible:outline-ring">
+                {isPhoto(photo) ? (
+                  <img src={photo} alt="" className="size-full rounded-[40px] object-cover" />
+                ) : (
+                  <span className="dotted grid size-full place-items-center rounded-[40px] text-ink group-hover:bg-canvas">
+                    <FaceDoodle seed={who} className="rough w-3/5" />
+                  </span>
+                )}
+                <span className="absolute right-2 bottom-2 grid size-12 place-items-center rounded-full bg-ink text-paper">
+                  <Camera className="size-5" />
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  aria-label={photo ? t.changePhotoOf(who) : t.addPhotoOf(who)}
+                  onChange={async (event) => {
+                    const file = event.target.files?.[0]
+                    event.target.value = ''
+                    if (!file) return
+                    try {
+                      setPhoto(await toPhoto(file))
+                      setError(undefined)
+                    } catch {
+                      setError(t.badImage)
+                    }
+                  }}
+                />
+              </label>
+              {error && <p role="alert" className="text-center text-destructive">{error}</p>}
+              <div className="flex gap-3">
+                <button type="button" onClick={() => (photo ? setPhoto(undefined) : setStep(2))} className={`${action} dotted flex-1 hover:bg-canvas`}>
+                  {photo ? (
+                    <>
+                      <X className="size-4" /> {t.remove}
+                    </>
+                  ) : (
+                    t.skip
+                  )}
+                </button>
+                <button type="button" onClick={() => setStep(2)} className={`${action} flex-1 bg-orange text-paper hover:bg-ink`}>
+                  {t.next} <ArrowRight className="size-5" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {step === 2 && (
+            <form
+              className="flex flex-col gap-6"
+              onSubmit={(event) => {
+                event.preventDefault()
+                finish(true)
+              }}
+            >
+              <div className="flex flex-col gap-3">
+                <GiftDoodle className="rough size-16 rotate-6 text-ink" />
+                <div>
+                  <h2 className="display text-[2.5rem] leading-[0.95]">{t.aFirstIdea}</h2>
+                  <p className="mt-2 truncate text-muted-foreground">{t.anythingTheyEnjoy(who)}</p>
+                </div>
+              </div>
+              <div className="flex flex-col gap-2">
+                <Input
+                  id="person-idea"
+                  aria-label={t.firstGiftIdea}
+                  value={idea}
+                  onChange={(event) => setIdea(event.target.value)}
+                  autoFocus
+                  placeholder={t.ideaExample}
+                  className={field}
+                  autoComplete="off"
+                  enterKeyHint="done"
+                />
+                <p className="text-sm text-muted-foreground">{t.roughIdea}</p>
+              </div>
+              <div className="flex flex-col gap-3">
+                <button type="submit" disabled={!idea.trim()} className={`${action} min-w-0 bg-orange text-paper hover:bg-ink disabled:opacity-40`}>
+                  <Check className="size-5 shrink-0" /> <span className="truncate">{t.addWho(who)}</span>
+                </button>
+                <button type="button" onClick={() => finish(false)} className={`${action} dotted hover:bg-canvas`}>
+                  {t.noIdeaYetAdd(who.split(' ')[0])}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {step === STEP_COUNT && (
+            <div className="flex flex-col items-center gap-6 pt-2 text-center">
+              <div className="relative">
+                {isPhoto(photo) ? (
+                  <img src={photo} alt="" className="size-32 rounded-[36px] object-cover" />
+                ) : (
+                  <FaceDoodle seed={who} className="rough size-32 text-ink" />
+                )}
+                <Sparkle className="rough-sm absolute -top-2 -left-6 size-6 text-ink/50" />
+                <SnowDoodle className="rough-sm absolute -right-7 top-4 size-7 rotate-12 text-ink/40" />
+              </div>
+              <div role="status">
+                <h2 className="display text-[2.5rem] leading-[0.95] text-balance">{t.onTheList(who)}</h2>
+                <p className="mt-2 text-muted-foreground">
+                  {idea.trim() ? t.firstIdeaIs(idea.trim()) : t.ideasLater}
+                </p>
+              </div>
+              <div className="flex w-full gap-3">
+                <button type="button" onClick={again} className={`${action} dotted flex-1 hover:bg-canvas`}>
+                  <Plus className="size-5" /> {t.someoneElse}
+                </button>
+                <button type="button" onClick={onClose} className={`${action} flex-1 bg-orange text-paper hover:bg-ink`}>
+                  {t.done}
+                </button>
+              </div>
+            </div>
+          )}
+    </Wizard>
+  )
+}
+
+function PersonForm({ state, onSave }: { state: PersonSheetState; onSave: (name: string, photo?: string) => void }) {
+  const t = useT()
+  const [photo, setPhoto] = useState(state.photo)
+  const [error, setError] = useState<string>()
+  return (
+    <form
+      className="flex flex-col gap-4 pb-1"
+      onSubmit={(event) => {
+        event.preventDefault()
+        const name = String(new FormData(event.currentTarget).get('name') ?? '').trim()
+        if (name) onSave(name, photo)
+      }}
+    >
+      <div className="flex items-center gap-3">
+        <label className="group relative grid size-20 shrink-0 cursor-pointer place-items-center rounded-[22px] has-focus-visible:outline-2 has-focus-visible:outline-ring">
+          {isPhoto(photo) ? (
+            <img src={photo} alt="" className="size-full rounded-[22px] object-cover" />
+          ) : (
+            <span className="dotted grid size-full place-items-center rounded-[22px] text-muted-foreground group-hover:bg-canvas">
+              <Camera className="size-6" />
+            </span>
+          )}
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            aria-label={photo ? t.changePhoto : t.addAPhoto}
+            onChange={async (event) => {
+              const file = event.target.files?.[0]
+              event.target.value = ''
+              if (!file) return
+              try {
+                setPhoto(await toPhoto(file))
+                setError(undefined)
+              } catch {
+                setError(t.badImage)
+              }
+            }}
+          />
+        </label>
+        {photo ? (
+          <button type="button" onClick={() => setPhoto(undefined)} className="capsule dotted h-11 px-4 hover:bg-canvas">
+            <X className="size-4" /> {t.removePhoto}
+          </button>
+        ) : (
+          <p className="text-muted-foreground">{t.photoOptional}</p>
+        )}
+      </div>
+      {error && <p role="alert" className="text-destructive">{error}</p>}
+      <Field id="person-name" label={t.name}>
+        <Input id="person-name" name="name" required autoFocus={!state.id} defaultValue={state.name} placeholder={t.nameExample} className={field} autoComplete="off" enterKeyHint="done" />
+      </Field>
+      <button type="submit" className={`${action} bg-orange text-paper hover:bg-ink`}>
+        <Check className="size-5" /> {state.id ? t.save : t.addPersonButton}
+      </button>
+    </form>
+  )
+}
+
+const THEME_CARDS: { value: Theme; name: keyof Dict; colors: string[] }[] = [
+  { value: 'berry', name: 'themeBerry', colors: ['#e2e2df', '#ff385c', '#524ae9'] },
+  { value: 'night', name: 'themeNight', colors: ['#121113', '#ff385c', '#524ae9'] },
+  { value: 'christmas', name: 'themeChristmas', colors: ['#ffffff', '#c8102e', '#1e5631'] },
+]
+
+/** The settings page: one section per setting, then where it all lives. Every change applies at once, no save step. */
+export function SettingsPanel({ settings, onChange }: { settings: Settings; onChange: (settings: Settings) => void }) {
+  const t = useT()
+  const pill = (on: boolean) => `capsule h-11 min-w-0 flex-auto gap-2 px-3 ${on ? 'bg-ink text-paper' : 'dotted hover:bg-panel'}`
+  return (
+    <div className="flex flex-col gap-9">
+      <SettingsSection id="settings-language" title={t.language} Icon={Globe}>
+        <div role="radiogroup" aria-labelledby="settings-language" className="flex flex-wrap gap-2">
+          {LANGS.map((lang) => (
+            <button key={lang} type="button" role="radio" aria-checked={settings.lang === lang} lang={lang} onClick={() => onChange({ ...settings, lang })} className={pill(settings.lang === lang)}>
+              {DICTS[lang].languageName}
+            </button>
+          ))}
+        </div>
+      </SettingsSection>
+
+      <SettingsSection id="settings-theme" title={t.theme} Icon={Sparkle}>
+        <div role="radiogroup" aria-labelledby="settings-theme" className="flex flex-wrap gap-2">
+          {THEME_CARDS.map(({ value, name, colors }) => (
+            <button key={value} type="button" role="radio" aria-checked={settings.theme === value} onClick={() => onChange({ ...settings, theme: value })} className={pill(settings.theme === value)}>
+              {/* the theme in one dot: background, then its two accents */}
+              <span
+                aria-hidden
+                className="size-4 shrink-0 rounded-full ring-1 ring-current/25"
+                style={{ background: `conic-gradient(${colors[0]} 0 50%, ${colors[1]} 0 75%, ${colors[2]} 0)` }}
+              />
+              {t[name] as string}
+            </button>
+          ))}
+        </div>
+      </SettingsSection>
+
+      <SettingsSection id="settings-countdown" title={t.countDownTo} Icon={Calendar}>
+        <Input
+          id="countdown"
+          type="date"
+          aria-labelledby="settings-countdown"
+          value={settings.countdown ?? toDay(countdownDate())}
+          onChange={(event) => onChange({ ...settings, countdown: event.target.value || undefined })}
+          className={`${field} tabular-nums`}
+        />
+        {settings.countdown ? (
+          <button type="button" onClick={() => onChange({ ...settings, countdown: undefined })} className="self-start py-1 text-muted-foreground underline underline-offset-4 hover:text-ink">
+            {t.backToEve}
+          </button>
+        ) : (
+          <p className="text-sm text-muted-foreground">{t.eveUnless}</p>
+        )}
+      </SettingsSection>
+
+      <aside className="flex gap-4 rounded-[24px] bg-panel p-5">
+        <PhoneDoodle aria-hidden className="mt-0.5 size-6 shrink-0" />
+        <div>
+          <p className="font-medium">{t.savedOnDevice}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t.savedOnDeviceBody}</p>
+        </div>
+      </aside>
+    </div>
+  )
+}
+
+function SettingsSection({ id, title, Icon, children }: { id: string; title: string; Icon: typeof Globe; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-3">
+      <h2 id={id} className="display flex items-center gap-2 text-2xl leading-none">
+        <Icon aria-hidden className="rough-sm size-6 shrink-0" />
+        {title}
+      </h2>
+      {children}
+    </section>
+  )
+}
+
