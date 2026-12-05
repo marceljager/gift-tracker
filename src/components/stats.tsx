@@ -1,187 +1,134 @@
 import type { ReactNode } from "react";
-import {
-  ChartDoodle,
-  GiftDoodle,
-  GlobeDoodle,
-  PinDoodle,
-  ScissorsDoodle,
-} from "@/components/naive";
+import { ChartDoodle, CheckDoodle, Squiggle } from "@/components/naive";
 import { useT } from "@/lib/i18n";
-import { EmptyState } from "@/components/overview";
+import { EmptyState, Money } from "@/components/overview";
+import { Avatar } from "@/components/packages";
 import { usePrices } from "@/lib/settings";
-import { kc, totals, type Gift, type Person } from "@/lib/gifts";
+import { kc, totals, type Person } from "@/lib/gifts";
 
-/** A quiet look back at the whole list: how much, for whom, and from where. */
-export function Stats({ people }: { people: Person[] }) {
+const panel = "rounded-[32px] bg-panel card-edge p-5 md:rounded-[40px] md:p-8";
+
+/**
+ * Where the whole list stands: the three steps with how many gifts sit at each, then everyone with one dot per gift
+ * (the same pips as a person's Sorted card), least done first. Money only when prices are on, quiet, last.
+ */
+export function Stats({ people, onOpen }: { people: Person[]; onOpen: (person: Person) => void }) {
   const t = useT();
   const prices = usePrices();
   const gifts = people.flatMap((p) => p.gifts);
   if (!gifts.length)
-    return (
-      <EmptyState Icon={ChartDoodle} title={t.statsEmptyTitle} body={t.statsEmpty} />
-    );
+    return <EmptyState Icon={ChartDoodle} title={t.statsEmptyTitle} body={t.statsEmpty} />;
 
   const all = totals(gifts);
-  const rows = people
-    .map((person) => ({ person, ...totals(person.gifts) }))
-    .sort((a, b) => b.planned - a.planned);
-  const top = Math.max(...rows.map((r) => r.planned), 1);
-  const sources = [
-    // only gifts that say where they come from; one with no link, shop or craft is left out
-    {
-      label: t.online,
-      n: gifts.filter((g) => g.link && !g.craft).length,
-      Icon: GlobeDoodle,
-      fill: "bg-violet",
-    },
-    {
-      label: t.aShop,
-      n: gifts.filter((g) => g.place && !g.link && !g.craft).length,
-      Icon: PinDoodle,
-      fill: "bg-violet/50",
-    },
-    {
-      label: t.handmade,
-      n: gifts.filter((g) => g.craft).length,
-      Icon: ScissorsDoodle,
-      fill: "bg-violet/20",
-    },
+  const at = (step: string) => gifts.filter((g) => g.step === step).length;
+  const stops = [
+    { n: at("idea"), label: t.barToBuy, dot: "size-3 rounded-full border-2 border-ink/50 bg-panel" },
+    { n: at("bought"), label: t.barOnTheWay, dot: "size-3 rounded-full bg-ink" },
+    { n: at("received"), label: t.barHome, home: true },
   ];
-  const biggest = people
-    .flatMap((person) => person.gifts.map((gift) => ({ person, gift })))
-    .filter(({ gift }) => gift.price != null)
-    .sort((a, b) => (b.gift.price ?? 0) - (a.gift.price ?? 0))[0] as
-    { person: Person; gift: Gift } | undefined;
+  // the ones that still need you come first; finished people sink to the bottom
+  const done = (p: Person) => (p.gifts.length ? p.gifts.filter((g) => g.step === "received").length / p.gifts.length : 0);
+  const rows = [...people].sort((a, b) => done(a) - done(b) || a.name.localeCompare(b.name));
 
   return (
-    <div className="flex flex-col gap-9">
-      <dl className="grid grid-cols-2 gap-3">
-        <Tile label={t.statPeople} value={people.length} />
-        <Tile label={t.statGifts} value={gifts.length} />
-        {prices && (
-          <>
-            <Tile label={t.statSpent} value={kc(all.spent)} unit="Kč" />
-            <Tile
-              label={t.statAverage}
-              value={people.length ? kc(all.planned / people.length) : "–"}
-              unit={people.length ? "Kč" : undefined}
-            />
-          </>
-        )}
-      </dl>
-
-      {prices && all.planned > 0 && (
-        <Section title={t.byPerson}>
-          <ul className="flex flex-col gap-4">
-            {rows.map(({ person, spent, planned }) => (
-              <li key={person.id} className="flex flex-col gap-1.5">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="truncate font-medium">{person.name}</span>
-                  <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-                    {planned ? t.spentOfKc(kc(spent), kc(planned)) : t.noPrice}
-                  </span>
-                </div>
-                {/* planned is the track, spent fills it; widths share one scale so people compare */}
-                <div
-                  role="meter"
-                  aria-label={person.name}
-                  aria-valuemin={0}
-                  aria-valuemax={planned}
-                  aria-valuenow={spent}
-                  className="rough-sm h-2 rounded-full"
-                >
-                  <div
-                    className="h-full overflow-hidden rounded-full bg-ink/15"
-                    style={{ width: `${(planned / top) * 100}%` }}
-                  >
-                    <div
-                      className="h-full rounded-full bg-violet"
-                      style={{
-                        width: planned ? `${(spent / planned) * 100}%` : 0,
-                      }}
-                    />
-                  </div>
-                </div>
+    <div className="grid items-start gap-4 md:grid-cols-2">
+      <div className="flex flex-col gap-4">
+        <Section id="stat-progress" title={t.progress}>
+          {/* the steps as a line of stops, like the tracker on a gift: what is waiting at each */}
+          <ol className="relative mt-6 grid grid-cols-3">
+            <span aria-hidden className="absolute top-3 right-[16.6%] left-[16.6%] h-0.5 -translate-y-1/2 bg-ink/20" />
+            {stops.map(({ n, label, dot, home }) => (
+              <li key={label} className="relative flex flex-col items-center gap-2 text-center">
+                <span aria-hidden className="grid h-6 place-items-center">
+                  {home ? (
+                    <span className="keep-tone grid size-6 place-items-center rounded-full bg-violet text-paper">
+                      <CheckDoodle className="size-4" />
+                    </span>
+                  ) : (
+                    <span className={dot} />
+                  )}
+                </span>
+                <span className={`display stat-number tabular-nums ${home && n ? "text-violet" : ""}`}>{n}</span>
+                <span className="text-sm text-muted-foreground">{label}</span>
               </li>
             ))}
-          </ul>
+          </ol>
         </Section>
-      )}
 
-      {sources.some((s) => s.n) && (
-        <Section title={t.whereFrom}>
-          <ul aria-label={t.whereFrom} className="flex gap-1.5 tabular-nums">
-            {sources.map(
-              ({ label, n, Icon, fill }) =>
-                n > 0 && (
-                  <li
-                    key={label}
-                    className="flex min-w-fit basis-0 flex-col gap-2.5"
-                    style={{ flexGrow: n }}
-                  >
-                    <span
-                      aria-hidden
-                      className={`rough-sm h-2.5 rounded-full ${fill}`}
-                    />
-                    <span className="flex items-center gap-1.5 pr-2 whitespace-nowrap text-muted-foreground">
-                      <Icon aria-hidden className="size-4" />
-                      <span className="display text-xl leading-none text-ink">
-                        {n}
+        {prices && all.planned > 0 && <Money spent={all.spent} planned={all.planned} />}
+      </div>
+
+      <Section id="stat-people" title={t.statPeople}>
+        <ul className="mt-4">
+          {rows.map((person) => {
+            const home = person.gifts.filter((g) => g.step === "received").length;
+            const sum = totals(person.gifts);
+            // one pip per gift, in step order: home solid, on the way half, an idea only a ring
+            const order = { received: 0, bought: 1, idea: 2 } as const;
+            const pips = [...person.gifts].sort((a, b) => order[a.step] - order[b.step]);
+            return (
+              <li key={person.id} className="border-b-[1.5px] border-dotted border-ink last:border-b-0">
+                <button
+                  type="button"
+                  onClick={() => onOpen(person)}
+                  className="flex min-h-11 w-full items-center gap-3 rounded-[16px] py-3 text-left outline-none transition-colors duration-100 hover:text-orange"
+                >
+                  <Avatar person={person} />
+                  <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <span className="line-clamp-2 text-lg leading-snug font-medium wrap-break-word">{person.name}</span>
+                    {pips.length ? (
+                      <span aria-hidden className="flex flex-wrap gap-1">
+                        {pips.map((g) => (
+                          <span
+                            key={g.id}
+                            className={`size-2.5 rounded-full border-[1.5px] border-ink ${
+                              g.step === "received" ? "bg-ink" : g.step === "bought" ? "bg-ink/40" : ""
+                            }`}
+                          />
+                        ))}
                       </span>
-                      {label}
-                    </span>
-                  </li>
-                ),
-            )}
-          </ul>
-        </Section>
-      )}
-
-      {prices && biggest && (
-        <Section title={t.biggestGift}>
-          <div className="flex items-center gap-4 rounded-[24px] bg-panel card-edge p-5">
-            <GiftDoodle
-              aria-hidden
-              className="rough size-12 shrink-0 -rotate-6 text-ink"
-            />
-            <div className="min-w-0">
-              <p className="truncate font-medium">{biggest.gift.name}</p>
-              <p className="text-sm text-muted-foreground">
-                {t.forWhom(biggest.person.name)} · {kc(biggest.gift.price ?? 0)}{" "}
-                Kč
-              </p>
-            </div>
-          </div>
-        </Section>
-      )}
+                    ) : (
+                      <span className="text-sm text-muted-foreground">{t.noIdeasYet}</span>
+                    )}
+                  </span>
+                  <span className="flex shrink-0 flex-col items-end gap-0.5 tabular-nums">
+                    {pips.length > 0 && (
+                      <span className="flex items-center gap-1.5 font-medium">
+                        {/* everyone's gifts home: the count earns the check */}
+                        {home === pips.length && (
+                          <span aria-hidden className="keep-tone grid size-5 place-items-center rounded-full bg-violet text-paper">
+                            <CheckDoodle className="size-3.5" />
+                          </span>
+                        )}
+                        <span className="sr-only">{t.barHome}: </span>
+                        {home}/{pips.length}
+                      </span>
+                    )}
+                    {prices && sum.planned > 0 && (
+                      <span className="text-sm text-muted-foreground">
+                        {t.spentOfKc(kc(sum.spent), kc(sum.planned))}
+                      </span>
+                    )}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </Section>
     </div>
   );
 }
 
-function Tile({
-  label,
-  value,
-  unit,
-}: {
-  label: string;
-  value: ReactNode;
-  unit?: string;
-}) {
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1 rounded-[24px] bg-panel card-edge p-5">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="flex items-baseline gap-1.5 whitespace-nowrap">
-        <span className="display stat-number tabular-nums">{value}</span>
-        {unit && <span className="text-sm text-muted-foreground">{unit}</span>}
-      </dd>
-    </div>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3">
-      <h2 className="display text-2xl leading-none text-title">{title}</h2>
+    <section aria-labelledby={id} className={panel}>
+      <h2 id={id} className="display compact-heading text-title">
+        <span className="relative">
+          {title}
+          <Squiggle />
+        </span>
+      </h2>
       {children}
     </section>
   );

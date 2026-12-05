@@ -39,7 +39,7 @@ export const toBuyOf = (people: Person[]): Parcel[] =>
   );
 
 /** Who it is for, as on their tile: the photo, or their drawn face on black. */
-function Avatar({ person, className = "size-11 rounded-[14px]" }: { person: Person; className?: string }) {
+export function Avatar({ person, className = "size-11 rounded-[14px]" }: { person: Person; className?: string }) {
   return (
     <span aria-hidden className={`relative grid shrink-0 place-items-center overflow-hidden ${isPhoto(person.photo) ? "bg-ink" : "bg-panel card-edge text-ink"} ${className}`}>
       {isPhoto(person.photo) ? (

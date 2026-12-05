@@ -33,6 +33,7 @@ import {
   PersonMenu,
 } from "@/components/person-card";
 import {
+  AddChooser,
   GiftSheet,
   PersonSheet,
   SettingsPanel,
@@ -128,6 +129,7 @@ function Screen() {
     personName: "",
     nonce: 0,
   });
+  const [adding, setAdding] = useState(false);
   const [personSheet, setPersonSheet] = useState<PersonSheetState>({
     open: false,
     nonce: 0,
@@ -299,7 +301,7 @@ function Screen() {
                     {{ stats: t.stats, packages: t.shopping, settings: t.settings }[page]}
                   </h1>
                   {page === "stats" ? (
-                    <Stats people={people} />
+                    <Stats people={people} onOpen={(person) => openPage(person.id)} />
                   ) : page === "settings" ? (
                     <SettingsPanel settings={settings} onChange={setSettings} />
                   ) : (
@@ -566,8 +568,9 @@ function Screen() {
           <ChartDoodle className="size-6" />
         </button>
         <PlusButton
-          aria-label={t.addPersonTitle}
-          onClick={() => openPerson()}
+          aria-label={people.length ? t.addSomething : t.addPersonTitle}
+          // with nobody on the list yet a gift has no one to go to, so the plus adds a person straight away
+          onClick={() => (people.length ? setAdding(true) : openPerson())}
           className="size-12 rounded-[24px]"
         />
         <button
@@ -599,6 +602,20 @@ function Screen() {
           <Settings2 className="size-6" />
         </button>
       </motion.nav>
+
+      <AddChooser
+        open={adding}
+        people={people}
+        onClose={() => setAdding(false)}
+        onGift={(person) => {
+          setAdding(false);
+          openGift(person);
+        }}
+        onPerson={() => {
+          setAdding(false);
+          openPerson();
+        }}
+      />
 
       <GiftSheet
         state={giftSheet}

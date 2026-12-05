@@ -16,7 +16,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { PinDoodle as MapPin, ArrowLeftDoodle as ArrowLeft, ArrowUpRightDoodle as ArrowUpRight, CameraDoodle as Camera, BulbDoodle as Lightbulb, BoxDoodle as PackageCheck, ScissorsDoodle as Scissors, BagDoodle as ShoppingBag, TruckDoodle as Truck } from "@/components/naive";
+import { GiftIconDoodle, PinDoodle as MapPin, ArrowLeftDoodle as ArrowLeft, ArrowUpRightDoodle as ArrowUpRight, CameraDoodle as Camera, BulbDoodle as Lightbulb, BoxDoodle as PackageCheck, ScissorsDoodle as Scissors, BagDoodle as ShoppingBag, TruckDoodle as Truck } from "@/components/naive";
 import {
   scale,
   spring,
@@ -233,10 +233,9 @@ export function PersonCard({
   quiet?: boolean;
 }) {
   const t = useT();
-  // what the second line names: ideas still to buy, or for people who only wait, what is on the way
-  const shown = person.gifts.filter(
-    (g) => g.step === (quiet ? "bought" : "idea"),
-  );
+  // the second line counts: gifts already bought or home, and ideas still to buy
+  const ideas = person.gifts.filter((g) => g.step === "idea").length;
+  const gifts = person.gifts.length - ideas;
   // the picture is a square tile; the name and the next idea sit under it, so they never cover a photo
   const photo = isPhoto(person.photo);
   return (
@@ -269,24 +268,24 @@ export function PersonCard({
         onClick={onOpen}
         className="min-w-0 px-1 text-left text-ink outline-none after:absolute after:inset-0 after:rounded-[24px] focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-current"
       >
-        <span className="display block truncate text-nowrap! pb-[0.05em] text-[1.5rem] leading-none">
-          {person.name}
-        </span>
-        <span className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
-          {shown.length ? (
-            <>
-              <span className="min-w-0 truncate">{shown[0].name}</span>
-              {shown.length > 1 && (
-                <span className="shrink-0 opacity-70 tabular-nums">
-                  +{shown.length - 1}
-                </span>
-              )}
-            </>
-          ) : (
-            <span className="opacity-70">
-              {quiet ? t.tileAllHome : t.noIdeasYet}
-            </span>
-          )}
+        {/* one row: the name, and the counts at its end; with nothing yet, an idea count of 0 */}
+        <span className="flex items-center gap-3">
+          <span className="display min-w-0 flex-1 truncate text-nowrap! pb-[0.05em] text-[1.5rem] leading-none">
+            {person.name}
+          </span>
+          <span className="sr-only">{gifts || ideas ? t.tileCounts(gifts, ideas) : t.noIdeasYet}</span>
+          <span aria-hidden className="flex shrink-0 items-center gap-2.5 text-sm text-muted-foreground tabular-nums">
+            {gifts > 0 && (
+              <span className="flex items-center gap-1">
+                <GiftIconDoodle className="size-4" /> {gifts}
+              </span>
+            )}
+            {(ideas > 0 || gifts === 0) && (
+              <span className="flex items-center gap-1">
+                <BulbDoodle className="size-4" /> {ideas}
+              </span>
+            )}
+          </span>
         </span>
       </button>
       {onAddIdea && (

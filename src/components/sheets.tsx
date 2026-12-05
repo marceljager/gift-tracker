@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
 import { Input } from '@/components/ui/input'
-import { BoxDoodle, BulbDoodle, ScissorsDoodle, FaceDoodle, FACE_ORDER, faceOf, GiftDoodle, Sparkle, SnowDoodle, TruckDoodle } from '@/components/naive'
+import { BoxDoodle, BulbDoodle, GiftIconDoodle, PersonPlusDoodle, ScissorsDoodle, FaceDoodle, FACE_ORDER, faceOf, GiftDoodle, Sparkle, SnowDoodle, TruckDoodle } from '@/components/naive'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { CalendarDoodle as Calendar, PhoneDoodle, PiggyDoodle } from '@/components/naive'
@@ -9,9 +9,10 @@ import { ArrowLeftDoodle as ArrowLeft, ArrowRightDoodle as ArrowRight, CameraDoo
 import { AnimatePresence, motion } from 'motion/react'
 import { STEP_ICON } from '@/components/person-card'
 import { PhotoCrop } from '@/components/photo-crop'
+import { Avatar } from '@/components/packages'
 import { countdownDate, toDay, usePrices, type Settings, type Theme } from '@/lib/settings'
 import { DICTS, LANGS, useT, type Dict } from '@/lib/i18n'
-import { cleanLink, isPhoto, parsePrice, sourceOf, STEPS, stepWord, toPhoto, type Gift, type Source, type Step } from '@/lib/gifts'
+import { cleanLink, isPhoto, parsePrice, sourceOf, STEPS, stepWord, toPhoto, type Gift, type Person, type Source, type Step } from '@/lib/gifts'
 
 const field = 'h-14 rounded-[28px] border-[1.5px] border-dotted border-ink bg-transparent px-6 text-base font-medium shadow-none md:text-base' // 16px keeps iOS from zooming in
 const action = 'capsule h-14 px-6'
@@ -269,6 +270,64 @@ export function GiftSheet({
   )
 }
 
+/** The nav's plus: first what to add; a gift then asks who it is for, and hands over to that person's add-gift steps. */
+export function AddChooser({
+  open,
+  people,
+  onClose,
+  onGift,
+  onPerson,
+}: {
+  open: boolean
+  people: Person[]
+  onClose: () => void
+  onGift: (person: Person) => void
+  onPerson: () => void
+}) {
+  const t = useT()
+  const [picking, setPicking] = useState(false)
+  // every opening starts at the first question
+  useEffect(() => {
+    if (open) setPicking(false)
+  }, [open])
+  const tile = 'flex h-36 flex-col items-center justify-center gap-3 rounded-[28px] bg-ink/6 text-lg font-medium transition-colors duration-100 hover:bg-ink/10 outline-none focus-visible:ring-2 focus-visible:ring-ink'
+  return (
+    <Sheet open={open} onClose={onClose} title={picking ? t.whoIsItFor : t.addWhat} description={t.addSomething} hideTitle>
+      {/* the same cross-fade between screens as the add flows */}
+      <Wizard step={picking ? 1 : 0} count={2} onBack={() => setPicking(false)} noDots>
+        {picking ? (
+          <div className="flex flex-col gap-6">
+            <h2 className={heading}>{t.whoIsItFor}</h2>
+            {/* faces in a grid, like the home tiles: quicker to spot someone than in a list of names */}
+            <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+              {people.map((person) => (
+                <li key={person.id}>
+                  <button type="button" onClick={() => onGift(person)} className="group flex w-full flex-col items-center gap-2 rounded-[24px] p-1 text-center outline-none focus-visible:ring-2 focus-visible:ring-ink">
+                    <Avatar person={person} className="aspect-square w-full rounded-[20px] transition-transform duration-150 group-hover:scale-[1.03]" />
+                    <span className="w-full truncate text-base font-medium">{person.name}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-6">
+            <h2 className={heading}>{t.addWhat}</h2>
+            <div className="grid grid-cols-2 gap-3">
+              <button type="button" onClick={() => setPicking(true)} className={tile}>
+                <GiftIconDoodle className="size-9" /> {t.aGift}
+              </button>
+              <button type="button" onClick={onPerson} className={tile}>
+                <PersonPlusDoodle className="size-9" /> {t.aPerson}
+              </button>
+            </div>
+          </div>
+        )}
+      </Wizard>
+    </Sheet>
+  )
+}
+
 export type PersonSheetState = { open: boolean; id?: string; name?: string; photo?: string; face?: number; nonce: number }
 
 export function PersonSheet({
@@ -295,7 +354,7 @@ export function PersonSheet({
 const STEP_COUNT = 3
 
 /** Shared frame for the add flows: back arrow on top, one screen at a time, step dots under it. */
-function Wizard({ step, count, onBack, children }: { step: number; count: number; onBack: () => void; children: ReactNode }) {
+function Wizard({ step, count, onBack, noDots, children }: { step: number; count: number; onBack: () => void; noDots?: boolean; children: ReactNode }) {
   const t = useT()
   // the sheet grows and shrinks with each step instead of jumping
   const inner = useRef<HTMLDivElement>(null)
@@ -331,7 +390,7 @@ function Wizard({ step, count, onBack, children }: { step: number; count: number
           {children}
         </motion.div>
       </AnimatePresence>
-      {step < count && (
+      {step < count && !noDots && (
         <ol aria-label={t.stepOf(step + 1, count)} className="flex justify-center gap-2 pb-1">
           {Array.from({ length: count }, (_, i) => (
             <li
@@ -721,7 +780,8 @@ function AvatarPicker({
   }
   return (
     <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-6 gap-2">
+      {/* pt-1: room for the chosen cell's offset ring, which the drawer's scroll area would cut at the top */}
+      <div className="grid grid-cols-6 gap-2 pt-1">
         <label className={`${cell(hasPhoto)} has-focus-visible:outline-2 has-focus-visible:outline-ring`}>
           {hasPhoto ? <img src={photo} alt="" className="size-full object-cover" /> : <Camera className="size-5 text-ink" />}
           <input
