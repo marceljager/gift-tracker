@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { SlidingNumber } from "@animate-ui/react/primitives/texts/sliding-number";
 import { PlusButton } from "@/components/plus-button";
@@ -22,7 +22,7 @@ import { SlidersDoodle as Settings2, TrashDoodle as Trash2 } from "@/components/
 import { loadSettings, PricesContext, saveSettings } from "@/lib/settings";
 import { DICTS, LangContext } from "@/lib/i18n";
 import { Countdown, Overview, Progress, Welcome } from "@/components/overview";
-import { Packages, parcelsOf } from "@/components/packages";
+import { Shopping, parcelsOf, toBuyOf } from "@/components/packages";
 import { Stats } from "@/components/stats";
 import {
   PEOPLE_GRID,
@@ -79,8 +79,41 @@ const depthOf = (screen: string) => DEPTH[screen] ?? 1;
 const newId = () =>
   Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
+/**
+ * The person page either fits the screen and does not scroll at all, or scrolls at least far enough for its header to
+ * shrink all the way into the compact pill; a page only a little too tall would otherwise stop with the header half shrunk.
+ */
+function FitOrCollapse({ travel, children }: { travel: number; children: ReactNode }) {
+  const inner = useRef<HTMLDivElement>(null);
+  const [minHeight, setMinHeight] = useState<number>();
+  useLayoutEffect(() => {
+    const el = inner.current;
+    if (!el) return;
+    const measure = () => {
+      const root = el.closest<HTMLElement>("[data-page-root]");
+      const pad = root ? parseFloat(getComputedStyle(root).paddingBottom) : 0;
+      const view = window.innerHeight;
+      setMinHeight(el.offsetHeight + pad > view ? view + travel - pad : undefined);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [travel]);
+  return (
+    <div style={{ minHeight }}>
+      <div ref={inner}>{children}</div>
+    </div>
+  );
+}
+
 function Screen() {
   const [people, setPeople] = useState<Person[]>(load);
+  const [heroTravel, setHeroTravel] = useState(0);
   useEffect(() => save(people), [people]);
   // photos come from IndexedDB a moment after the list; photos older versions kept in the list stay until saved over
   useEffect(() => {
@@ -198,6 +231,8 @@ function Screen() {
     window.dispatchEvent(new HashChangeEvent("hashchange"));
   };
   const parcels = parcelsOf(people);
+  // the shopping tab's badge counts what is still to buy: that is the errand; parcels only wait
+  const shopCount = toBuyOf(people).filter(({ gift }) => !gift.craft).length;
   const editGift = (personId: string, giftId: string, fields: Partial<Gift>) =>
     editGifts(personId, (gifts) =>
       gifts.map((g) => (g.id === giftId ? { ...g, ...fields } : g)),
@@ -238,7 +273,7 @@ function Screen() {
   return (
     <LangContext.Provider value={t}>
     <PricesContext.Provider value={settings.prices}>
-    <div className="min-h-dvh overflow-x-clip pb-[calc(6rem+env(safe-area-inset-bottom))]">
+    <div data-page-root className="min-h-dvh overflow-x-clip pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <RoughFilters />
       <Snowfall />
       <main className="grid">
@@ -261,29 +296,31 @@ function Screen() {
               <div className={`${wrap} pt-[calc(max(0.75rem,env(safe-area-inset-top))+1.5rem)]`}>
                 <div className="mx-auto flex max-w-[1328px] flex-col gap-8">
                   <h1 className="display section-heading text-title">
-                    {{ stats: t.stats, packages: t.onTheWay, settings: t.settings }[page]}
+                    {{ stats: t.stats, packages: t.shopping, settings: t.settings }[page]}
                   </h1>
                   {page === "stats" ? (
                     <Stats people={people} />
                   ) : page === "settings" ? (
                     <SettingsPanel settings={settings} onChange={setSettings} />
                   ) : (
-                    <Packages
-                      parcels={parcels}
+                    <Shopping
+                      people={people}
+                      onBuy={({ person, gift }) => editGift(person.id, gift.id, { step: "bought" })}
+                      onGot={({ person, gift }) => editGift(person.id, gift.id, { step: "received" })}
+                      onOpen={({ person, gift }) => openGift(person, gift)}
                       onNote={({ person, gift }, parcelNote) =>
                         editGift(person.id, gift.id, { parcelNote })
                       }
-                      onDelivered={({ person, gift }) =>
-                        editGift(person.id, gift.id, { step: "received" })
-                      }
+                      onStep={({ person, gift }, step) => editGift(person.id, gift.id, { step })}
                     />
                   )}
                 </div>
               </div>
             ) : current ? (
-              <>
+              <FitOrCollapse travel={heroTravel}>
                 <PersonHero
                   person={current}
+                  onTravel={setHeroTravel}
                   onBack={back}
                   onEdit={() => openPerson(current)}
                   onRename={(name) =>
@@ -300,9 +337,8 @@ function Screen() {
                     />
                   }
                 />
-                <div
-                  className={`${wrap} pt-3 pb-24 md:pt-4`}
-                >
+                {/* no bottom padding of its own: the page root already keeps the nav clear */}
+                <div className={`${wrap} pt-3 md:pt-4`}>
                   <PersonPage
                     person={current}
                     onAddGift={() => openGift(current)}
@@ -316,7 +352,7 @@ function Screen() {
                     }
                   />
                 </div>
-              </>
+              </FitOrCollapse>
             ) : (
               <>
                 <div className={`${wrap} pt-[max(0.75rem,env(safe-area-inset-top))]`}>
@@ -536,20 +572,20 @@ function Screen() {
         />
         <button
           type="button"
-          aria-label={
-            parcels.length ? `${t.onTheWay}: ${parcels.length}` : t.onTheWay
-          }
+          aria-label={[t.shopping, shopCount && t.ideasLeft(shopCount), parcels.length && `${parcels.length} ${t.barOnTheWay}`]
+            .filter(Boolean)
+            .join(", ")}
           aria-current={page === "packages" ? "page" : undefined}
           onClick={() => openTab("packages")}
           className={`relative grid h-12 w-16 place-items-center duo:w-12 rounded-[24px] transition-colors duration-100 hover:bg-ink/10 hover:text-ink ${page === "packages" ? "bg-ink/10" : "text-ink/55"}`}
         >
-          <TruckDoodle className="size-6" />
-          {parcels.length > 0 && (
+          <BagDoodle className="size-6" />
+          {shopCount > 0 && (
             <span
               aria-hidden
               className="absolute top-1 right-2.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-orange px-1 text-[11px] leading-none font-semibold text-paper tabular-nums"
             >
-              {parcels.length}
+              {shopCount}
             </span>
           )}
         </button>

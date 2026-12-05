@@ -4,15 +4,14 @@ import { Input } from '@/components/ui/input'
 import { BoxDoodle, BulbDoodle, ScissorsDoodle, FaceDoodle, FACE_ORDER, faceOf, GiftDoodle, Sparkle, SnowDoodle, TruckDoodle } from '@/components/naive'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { CalendarDoodle as Calendar, PhoneDoodle, PiggyDoodle } from '@/components/naive'
 import { ArrowLeftDoodle as ArrowLeft, ArrowRightDoodle as ArrowRight, CameraDoodle as Camera, CheckDoodle as Check, GlobeDoodle as Globe, PinDoodle as MapPin, PlusDoodle as Plus, ScissorsDoodle as Scissors, TrashDoodle as Trash2 } from '@/components/naive'
 import { AnimatePresence, motion } from 'motion/react'
-import { StepLabel, stepClass } from '@/components/person-card'
+import { STEP_ICON } from '@/components/person-card'
 import { PhotoCrop } from '@/components/photo-crop'
 import { countdownDate, toDay, usePrices, type Settings, type Theme } from '@/lib/settings'
 import { DICTS, LANGS, useT, type Dict } from '@/lib/i18n'
-import { cleanLink, isPhoto, parsePrice, sourceOf, STEPS, toPhoto, type Gift, type Source, type Step } from '@/lib/gifts'
+import { cleanLink, isPhoto, parsePrice, sourceOf, STEPS, stepWord, toPhoto, type Gift, type Source, type Step } from '@/lib/gifts'
 
 const field = 'h-14 rounded-[28px] border-[1.5px] border-dotted border-ink bg-transparent px-6 text-base font-medium shadow-none md:text-base' // 16px keeps iOS from zooming in
 const action = 'capsule h-14 px-6'
@@ -77,39 +76,89 @@ const SOURCES: { value: Source; label: keyof Dict; Icon: typeof Globe }[] = [
 
 type SourceValue = { kind: Source; link: string; place: string }
 
-/** Where the gift comes from: a link, a place, or my own hands. One field follows the choice. */
-function SourcePicker({ value, onChange, error }: { value: SourceValue; onChange: (value: SourceValue) => void; error?: string }) {
+/** Where the gift comes from: a link, a place, or my own hands. A segmented track, so it never reads like the status row. */
+function SourcePicker({ value, onChange }: { value: SourceValue; onChange: (value: SourceValue) => void }) {
   const t = useT()
   return (
-    <div className="flex flex-col gap-3">
-      <div role="radiogroup" aria-label={t.whereFromAria} className="flex gap-2">
-        {SOURCES.map(({ value: kind, label, Icon }) => (
+    <div role="radiogroup" aria-label={t.whereFromAria} className="grid grid-cols-3 gap-1 rounded-full bg-ink/6 p-1 [corner-shape:squircle]">
+      {SOURCES.map(({ value: kind, label, Icon }) => (
+        <button
+          key={kind}
+          type="button"
+          role="radio"
+          aria-checked={value.kind === kind}
+          onClick={() => onChange({ ...value, kind })}
+          className={`capsule h-11 min-w-0 gap-1.5 px-2 text-sm ${value.kind === kind ? 'bg-panel text-ink shadow-sm' : 'text-muted-foreground hover:text-ink'}`}
+        >
+          <Icon aria-hidden className="size-4 shrink-0" /> <span className="truncate">{t[label] as string}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** The field the source asks for, with the price beside it (passed as children), and any errors under both. */
+function SourceRow({ value, onChange, linkError, priceError, children }: { value: SourceValue; onChange: (value: SourceValue) => void; linkError?: string; priceError?: string; children?: ReactNode }) {
+  const t = useT()
+  return (
+    <>
+      <div className="flex gap-2">
+        {value.kind === 'link' && (
+          <Input id="gift-link" aria-label={t.link} value={value.link} onChange={(e) => onChange({ ...value, link: e.target.value })} inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder={t.pasteLink} aria-invalid={!!linkError} aria-describedby={linkError && 'gift-link-error'} className={`${field} min-w-0 flex-1 px-5`} autoComplete="off" />
+        )}
+        {value.kind === 'place' && (
+          <Input id="gift-place" aria-label={t.place} value={value.place} onChange={(e) => onChange({ ...value, place: e.target.value })} placeholder={t.placeExample} className={`${field} min-w-0 flex-1 px-5`} autoComplete="off" />
+        )}
+        {value.kind === 'craft' && <p className="flex min-w-0 flex-1 items-center px-2 text-sm leading-snug text-muted-foreground">{t.craftHint}</p>}
+        {children}
+      </div>
+      {(linkError || priceError) && (
+        <div className="-mt-2 flex flex-col gap-1 px-2 text-sm text-destructive">
+          {linkError && <p id="gift-link-error" role="alert">{linkError}</p>}
+          {priceError && <p id="gift-price-error" role="alert">{priceError}</p>}
+        </div>
+      )}
+    </>
+  )
+}
+
+/** A short price field with the currency inside it. */
+const priceClass = `${field} w-full pr-11 pl-5 tabular-nums`
+function PriceBox({ children }: { children: ReactNode }) {
+  return (
+    <div className="relative w-28 shrink-0">
+      {children}
+      <span aria-hidden className="pointer-events-none absolute top-1/2 right-5 -translate-y-1/2 text-muted-foreground">Kč</span>
+    </div>
+  )
+}
+
+/** Idea → bought → received as a stepper on a line: progress, not one more row of pills. */
+function StepPicker({ value, craft, onChange }: { value: Step; craft: boolean; onChange: (step: Step) => void }) {
+  const t = useT()
+  const at = STEPS.indexOf(value)
+  return (
+    <div role="radiogroup" aria-label={t.stepAria} className="relative grid grid-cols-3">
+      <span aria-hidden className="absolute top-[21px] right-[16.67%] left-[16.67%] border-t-2 border-dotted border-ink/30" />
+      <span aria-hidden className="absolute top-[21px] left-[16.67%] border-t-2 border-ink transition-[width] duration-200" style={{ width: `${at * 33.33}%` }} />
+      {STEPS.map((s, i) => {
+        const Icon = STEP_ICON[s]
+        return (
           <button
-            key={kind}
+            key={s}
             type="button"
             role="radio"
-            aria-checked={value.kind === kind}
-            onClick={() => onChange({ ...value, kind })}
-            className={`capsule h-11 flex-1 px-3 ${value.kind === kind ? 'bg-ink text-paper' : 'dotted hover:bg-canvas'}`}
+            aria-checked={s === value}
+            onClick={() => onChange(s)}
+            className="relative flex flex-col items-center gap-1.5 text-sm font-medium outline-none"
           >
-            <Icon aria-hidden className="size-4 shrink-0" /> {t[label] as string}
+            <span className={`grid size-11 place-items-center rounded-full transition-colors duration-150 ${s === value ? 'bg-orange text-paper' : i < at ? 'bg-ink text-paper' : 'dotted bg-panel text-muted-foreground'}`}>
+              <Icon aria-hidden className="size-5" />
+            </span>
+            <span className={s === value ? '' : 'text-muted-foreground'}>{stepWord(t, s, craft)}</span>
           </button>
-        ))}
-      </div>
-      {value.kind === 'link' && (
-        <>
-          <Input id="gift-link" aria-label={t.link} value={value.link} onChange={(e) => onChange({ ...value, link: e.target.value })} inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder={t.pasteLink} aria-invalid={!!error} aria-describedby={error && 'gift-link-error'} className={field} autoComplete="off" />
-          {error && (
-            <p id="gift-link-error" role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
-        </>
-      )}
-      {value.kind === 'place' && (
-        <Input id="gift-place" aria-label={t.place} value={value.place} onChange={(e) => onChange({ ...value, place: e.target.value })} placeholder={t.placeExample} className={field} autoComplete="off" />
-      )}
-      {value.kind === 'craft' && <p className="text-muted-foreground">{t.craftHint}</p>}
+        )
+      })}
     </div>
   )
 }
@@ -159,40 +208,22 @@ function GiftForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4 pb-1">
-      <Field id="gift-name" label={t.gift}>
-        <Input id="gift-name" name="name" required defaultValue={gift?.name} placeholder={t.giftExample} className={field} autoComplete="off" enterKeyHint="done" />
-      </Field>
+      <Input id="gift-name" name="name" aria-label={t.gift} required defaultValue={gift?.name} placeholder={t.giftExample} className={`${field} h-16 text-xl md:text-xl`} autoComplete="off" enterKeyHint="done" />
 
-      <ToggleGroup
-        type="single"
-        value={step}
-        onValueChange={(value) => value && setStep(value as Step)}
-        aria-label={t.stepAria}
-        spacing={2}
-        className="w-full justify-start"
-      >
-        {STEPS.map((s) => (
-          <ToggleGroupItem
-            key={s}
-            value={s}
-            className="h-11 rounded-[22px] p-0 hover:bg-transparent data-[state=on]:bg-transparent"
-          >
-            <span className={s === step ? stepClass(s === 'idea' ? 'bought' : s) : `${stepClass('idea')} text-muted-foreground`}>
-              <StepLabel step={s} craft={craft} />
-            </span>
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
+      <SourcePicker value={source} onChange={setSource} />
+      <SourceRow value={source} onChange={setSource} linkError={errors.link} priceError={errors.price}>
+        {prices && (
+          <PriceBox>
+            <Input id="gift-price" name="price" aria-label={t.price} inputMode="decimal" defaultValue={gift?.price} placeholder="0" aria-invalid={!!errors.price} aria-describedby={errors.price && 'gift-price-error'} className={priceClass} autoComplete="off" />
+          </PriceBox>
+        )}
+      </SourceRow>
 
-      <SourcePicker value={source} onChange={setSource} error={errors.link} />
+      <Textarea id="gift-note" name="note" aria-label={t.note} rows={2} defaultValue={gift?.note} placeholder={t.noteExample} className="resize-none rounded-[28px] border-[1.5px] border-dotted border-ink bg-transparent px-6 py-4 text-base font-medium shadow-none md:text-base" />
 
-      {prices && <Field id="gift-price" label={t.price} error={errors.price}>
-        <Input id="gift-price" name="price" inputMode="decimal" defaultValue={gift?.price} placeholder={t.priceExample} aria-invalid={!!errors.price} aria-describedby={errors.price && 'gift-price-error'} className={`${field} tabular-nums`} autoComplete="off" />
-      </Field>}
-
-      <Field id="gift-note" label={t.note}>
-        <Textarea id="gift-note" name="note" rows={2} defaultValue={gift?.note} placeholder={t.noteExample} className="resize-none rounded-[28px] border-[1.5px] border-dotted border-ink bg-transparent px-6 py-4 text-base font-medium shadow-none md:text-base" />
-      </Field>
+      <div className="py-2">
+        <StepPicker value={step} craft={craft} onChange={setStep} />
+      </div>
 
       <div className="flex gap-3 pt-1">
         {gift && (
@@ -412,16 +443,15 @@ function AddGiftFlow({ person, onSave, onClose }: { person: string; onSave: (gif
             <h2 className={heading}>{t.anyDetails}</h2>
             <p className="mt-2 text-muted-foreground">{t.allOptional}</p>
           </div>
-          <div className="flex flex-col gap-2">
-            <p className="text-base font-medium text-muted-foreground">{t.whereFrom}</p>
-            <SourcePicker value={source} onChange={setSource} error={errors.link} />
-          </div>
-          {prices && <Field id="gift-price" label={t.price} error={errors.price}>
-            <Input id="gift-price" value={details.price} onChange={(e) => setDetails({ ...details, price: e.target.value })} inputMode="decimal" placeholder={t.priceExample} aria-invalid={!!errors.price} aria-describedby={errors.price && 'gift-price-error'} className={`${field} tabular-nums`} autoComplete="off" />
-          </Field>}
-          <Field id="gift-note" label={t.note}>
-            <Textarea id="gift-note" value={details.note} onChange={(e) => setDetails({ ...details, note: e.target.value })} rows={2} placeholder={t.noteExample} className="resize-none rounded-[28px] border-[1.5px] border-dotted border-ink bg-transparent px-6 py-4 text-base font-medium shadow-none md:text-base" />
-          </Field>
+          <SourcePicker value={source} onChange={setSource} />
+          <SourceRow value={source} onChange={setSource} linkError={errors.link} priceError={errors.price}>
+            {prices && (
+              <PriceBox>
+                <Input id="gift-price" aria-label={t.price} value={details.price} onChange={(e) => setDetails({ ...details, price: e.target.value })} inputMode="decimal" placeholder="0" aria-invalid={!!errors.price} aria-describedby={errors.price && 'gift-price-error'} className={priceClass} autoComplete="off" />
+              </PriceBox>
+            )}
+          </SourceRow>
+          <Textarea id="gift-note" aria-label={t.note} value={details.note} onChange={(e) => setDetails({ ...details, note: e.target.value })} rows={2} placeholder={t.noteExample} className="resize-none rounded-[28px] border-[1.5px] border-dotted border-ink bg-transparent px-6 py-4 text-base font-medium shadow-none md:text-base" />
           <div className="flex gap-3">
             <button type="button" onClick={() => setStep(2)} className={`${action} dotted flex-1 hover:bg-canvas`}>
               {t.skip}
@@ -739,7 +769,6 @@ function PersonForm({ state, onSave }: { state: PersonSheetState; onSave: (name:
       }}
     >
       <div className="flex flex-col gap-2">
-        <p className="text-sm text-muted-foreground">{t.picture}</p>
         <AvatarPicker
           seed={seed}
           face={face}

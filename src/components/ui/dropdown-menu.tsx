@@ -1,6 +1,7 @@
 import * as React from "react"
 import { cn } from "cn"
-import { DropdownMenu as DropdownMenuPrimitive } from "@animate-ui/react/primitives/radix-ui"
+// plain Radix: no staggered rows or sliding highlight, only the items' own hover/focus colour
+import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
 import { CheckDoodle as CheckIcon, ChevronRightDoodle as ChevronRightIcon } from "@/components/naive"
 
 function DropdownMenu({

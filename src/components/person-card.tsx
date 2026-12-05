@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   AnimatePresence,
   LayoutGroup,
@@ -43,7 +43,7 @@ import {
   type Gift,
   type Person,
   type Step,
-  nextStep,
+  STEPS,
   stepWord,
 } from "@/lib/gifts";
 import { useT } from "@/lib/i18n";
@@ -90,30 +90,99 @@ function StepButton({
   const t = useT();
   const press = useTempoTransition(spring.press);
   const reduce = useShouldReduceMotion();
-  // Received is the end of the row button: a stray tap must not undo it. Going back is the sheet's job.
-  const to = nextStep(gift);
-  if (!to) return null;
-  // the task button is a labelled capsule in the action colour: buying, or for a handmade gift, crafting it
-  const task = to === "bought";
-  const Icon = !task ? PackageCheck : gift.craft ? Scissors : ShoppingBag;
+  // only ideas carry this button; from bought on, the row shows the mini tracker
+  if (gift.step !== "idea") return null;
+  const Icon = gift.craft ? Scissors : ShoppingBag;
   return (
     <motion.button
       type="button"
-      onClick={() => onStep(to)}
-      aria-label={t.markAs(gift.name, stepWord(t, to, gift.craft))}
+      onClick={() => onStep("bought")}
+      aria-label={t.markAs(gift.name, stepWord(t, "bought", gift.craft))}
       initial={{ transform: "scale(1)" }}
       whileTap={{ transform: reduce ? "scale(1)" : `scale(${scale.press})` }}
       transition={press}
-      className={`shrink-0 outline-none ${className} ${
-        task
-          ? "pop capsule h-11 gap-2 bg-orange px-4 whitespace-nowrap text-paper"
-          : // on the colour block; not `dotted`: the Christmas theme greys those, here the ring stays paper
-            "grid size-11 place-items-center rounded-full border-[1.5px] border-dotted border-paper/70 text-paper transition-colors duration-100 hover:bg-paper/15"
-      }`}
+      className={`pop capsule h-11 shrink-0 gap-2 bg-orange px-4 whitespace-nowrap text-paper outline-none ${className}`}
     >
       <Icon aria-hidden className="size-5" />
-      {task && <span aria-hidden>{gift.craft ? t.madeIt : t.boughtIt}</span>}
+      <span aria-hidden>{gift.craft ? t.madeIt : t.boughtIt}</span>
     </motion.button>
+  );
+}
+
+// every popup menu looks the same: plain capsules in a panel; concentric corners: panel radius = item radius (24) + padding (8)
+const menuPanel =
+  "flex min-w-48 flex-col gap-2 rounded-[32px] border-0 bg-panel p-2 text-ink shadow-[0_16px_40px_-12px_rgb(7_6_7/0.35)] ring-0";
+const menuItem =
+  "h-12 cursor-pointer gap-3 rounded-[24px] px-5 text-base font-medium transition-colors duration-100 focus:bg-canvas [&_svg]:size-5";
+
+/**
+ * The Idea → Bought → Home stepper in miniature: dots on a line, filled up to the gift's step, home ends in a check.
+ * The dots are too small to aim at, so the whole thing is one 44pt button that opens a small menu of all three steps:
+ * a stray tap changes nothing, and a gift can go back as easily as forward.
+ * `onColor`: drawn in paper for the coloured Sorted block.
+ */
+export function MiniTracker({ gift, onStep, onColor = false }: { gift: Gift; onStep: (step: Step) => void; onColor?: boolean }) {
+  const t = useT();
+  const reduce = useShouldReduceMotion();
+  const pop = useTempoTransition(spring.press);
+  const at = STEPS.indexOf(gift.step);
+  const fill = onColor ? "bg-paper" : "bg-ink";
+  const ring = onColor ? "border-paper/70" : "border-ink/40";
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={`${gift.name}: ${stepWord(t, gift.step, gift.craft)}`}
+        className={`grid h-11 min-w-11 shrink-0 place-items-center rounded-full px-2 outline-none transition-colors duration-100 ${
+          onColor ? "hover:bg-paper/15 aria-expanded:bg-paper/15" : "hover:bg-ink/8 aria-expanded:bg-ink/8"
+        }`}
+      >
+        <span aria-hidden className="flex items-center">
+          {STEPS.map((s, i) => {
+            const done = i <= at;
+            const home = done && i === STEPS.length - 1;
+            return (
+              <Fragment key={s}>
+                {i > 0 && <span className={`h-0.5 w-3 ${done ? fill : onColor ? "bg-paper/35" : "bg-ink/20"}`} />}
+                <motion.span
+                  key={`${s}-${done}`}
+                  initial={{ transform: reduce || !done ? "scale(1)" : "scale(0.4)" }}
+                  animate={{ transform: "scale(1)" }}
+                  transition={pop}
+                  className={
+                    home
+                      ? `grid size-6 place-items-center rounded-full ${fill} ${onColor ? "text-violet" : "text-paper"}`
+                      : `size-2.5 rounded-full ${done ? fill : `border-[1.5px] ${ring}`}`
+                  }
+                >
+                  {home && <Check className="size-4" />}
+                </motion.span>
+              </Fragment>
+            );
+          })}
+        </span>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        sideOffset={8}
+        className={menuPanel}
+      >
+        {STEPS.map((s) => {
+          const Icon = STEP_ICON[s];
+          const current = s === gift.step;
+          return (
+            <DropdownMenuItem
+              key={s}
+              aria-current={current || undefined}
+              onSelect={() => !current && onStep(s)}
+              className={`${menuItem} ${current ? "bg-orange text-paper focus:bg-orange focus:text-paper not-data-[variant=destructive]:focus:**:text-paper" : ""}`}
+            >
+              <Icon /> {stepWord(t, s, gift.craft)}
+              {current && <Check className="ml-auto" />}
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -253,8 +322,6 @@ function GiftList({
   const prices = usePrices();
   const move = useTempoTransition(spring.reflow);
   const fade = useTempoTransition(transition.fade);
-  const pop = useTempoTransition(spring.press);
-  const reduce = useShouldReduceMotion();
   return (
     <ul
       className={
@@ -279,7 +346,7 @@ function GiftList({
             transition={move}
             className={
               onColor
-                ? "grid grid-cols-[1fr_auto] items-center gap-x-4 border-b-[1.5px] border-dotted border-paper/35 py-1"
+                ? "grid grid-cols-[1fr_auto] items-center gap-x-4 border-b-[1.5px] border-dotted border-paper/35 py-1 last:border-b-0"
                 : // one idea alone gets the whole width, so it never sits as half a row
                   `dotted relative flex min-w-0 flex-col gap-3 rounded-[24px] p-3 ${gifts.length === 1 ? "col-span-full" : ""}`
             }
@@ -296,21 +363,7 @@ function GiftList({
                     <span className="block truncate text-sm">{gift.parcelNote}</span>
                   )}
                 </button>
-                {gift.step === "received" ? (
-                  // done: the same 44px slot as the button, so names keep one edge
-                  <span className="grid size-11 place-items-center">
-                    <motion.span
-                      initial={{ transform: reduce ? "scale(1)" : "scale(0)" }}
-                      animate={{ transform: "scale(1)" }}
-                      transition={pop}
-                      className="grid size-8 place-items-center rounded-full bg-paper text-violet"
-                    >
-                      <Check aria-hidden className="size-5" />
-                    </motion.span>
-                  </span>
-                ) : (
-                  <StepButton gift={gift} onStep={(step) => onStep(gift.id, step)} />
-                )}
+                <MiniTracker gift={gift} onStep={(step) => onStep(gift.id, step)} onColor />
               </>
             ) : (
               <>
@@ -369,12 +422,15 @@ export function PersonHero({
   onBack,
   onEdit,
   onRename,
+  onTravel,
   menu,
 }: {
   person: Person;
   onBack: () => void;
   onEdit: () => void;
   onRename: (name: string) => void;
+  /** how far the page must scroll for the hero to finish shrinking into the pill */
+  onTravel?: (travel: number) => void;
   menu: ReactNode;
 }) {
   const t = useT();
@@ -385,6 +441,8 @@ export function PersonHero({
   const name = useRef<HTMLHeadingElement>(null);
   // travel: how far the page scrolls while the hero shrinks; dy and scale: where the big name ends up, in the row's middle
   const [fit, setFit] = useState({ travel: 0, dy: 0, scale: 1, rowTop: 0, rowSide: 10, height: 0 });
+  const reportTravel = useRef(onTravel);
+  reportTravel.current = onTravel;
   useLayoutEffect(() => {
     const measure = () => {
       if (!hero.current || !bar.current || !row.current || !name.current)
@@ -396,6 +454,7 @@ export function PersonHero({
       const rowMiddle = row.current.offsetTop + row.current.offsetHeight / 2;
       const nameMiddle = name.current.offsetTop + name.current.offsetHeight / 2;
       const size = parseFloat(getComputedStyle(name.current).fontSize);
+      reportTravel.current?.(travel);
       setFit({
         travel,
         dy: rowMiddle - nameMiddle,
@@ -609,9 +668,6 @@ export function PersonMenu({
   onRemove: () => void;
 }) {
   const t = useT();
-  // concentric corners: card radius = item radius (24) + padding (8)
-  const item =
-    "dotted h-12 cursor-pointer gap-3 rounded-[24px] px-5 text-base font-medium transition-colors duration-100 focus:bg-canvas [&_svg]:size-5";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -623,13 +679,13 @@ export function PersonMenu({
       <DropdownMenuContent
         align="end"
         sideOffset={8}
-        className="flex min-w-48 flex-col gap-2 rounded-[32px] border-0 bg-panel p-2 shadow-[0_16px_40px_-12px_rgb(7_6_7/0.35)] ring-0"
+        className={menuPanel}
       >
-        <DropdownMenuItem className={item} onSelect={onRename}>
+        <DropdownMenuItem className={menuItem} onSelect={onRename}>
           <Pencil /> {t.edit}
         </DropdownMenuItem>
         <DropdownMenuItem
-          className={`${item} border-destructive text-destructive focus:bg-destructive/10`}
+          className={`${menuItem} text-destructive focus:bg-destructive/10`}
           variant="destructive"
           onSelect={onRemove}
         >
@@ -660,7 +716,6 @@ export function PersonPage({
   const received = person.gifts.filter((g) => g.step === "received");
 
   const done = bought.length + received.length;
-  const toBuy = ideas.reduce((sum, g) => sum + (g.price ?? 0), 0);
   const allHome = count > 0 && received.length === count;
   const reduce = useShouldReduceMotion();
   // handmade gifts share the bought step, so the sub-heading names what is in it
@@ -696,12 +751,6 @@ export function PersonPage({
                     <Squiggle />
                   </span>
                 </h3>
-                {ideas.length > 0 && (
-                  <p className="mt-3 text-muted-foreground tabular-nums">
-                    {t.ideasLeft(ideas.length)}
-                    {prices && toBuy > 0 && ` · ${kc(toBuy)} Kč`}
-                  </p>
-                )}
               </div>
               <PlusButton
                 onClick={onAddGift}
