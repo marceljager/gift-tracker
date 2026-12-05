@@ -668,7 +668,7 @@ function Screen() {
       <AlertDialog open={removeOpen} onOpenChange={setRemoveOpen}>
         <AlertDialogContent className="rounded-[32px] border-0 bg-panel p-8 ring-0">
           <AlertDialogHeader>
-            <AlertDialogTitle className="display text-[2.5rem] leading-none">
+            <AlertDialogTitle className="display text-[2rem] leading-none">
               {t.removeTitle(removing?.name ?? "")}
             </AlertDialogTitle>
             <AlertDialogDescription className="text-base text-muted-foreground">

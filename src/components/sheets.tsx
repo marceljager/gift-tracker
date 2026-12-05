@@ -39,7 +39,7 @@ function Sheet({
       <DrawerContent className="mx-auto data-[vaul-drawer-direction=bottom]:max-h-[95dvh] outline-none max-w-xl border-0 bg-panel data-[vaul-drawer-direction=bottom]:inset-x-2 data-[vaul-drawer-direction=bottom]:rounded-t-[40px] data-[vaul-drawer-direction=bottom]:border-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <DrawerHeader className={`px-6 pt-6 text-left ${hideTitle ? 'sr-only' : 'pb-6'} group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left`}>
           <div className="flex items-start justify-between gap-4">
-            <DrawerTitle className="display text-[2.5rem] leading-none text-title">{title}</DrawerTitle>
+            <DrawerTitle className="display text-[2rem] leading-none text-title">{title}</DrawerTitle>
             <span aria-hidden className="rough-sm flex shrink-0 items-start gap-1 text-ink/35">
               <SnowDoodle className="size-6 -rotate-12" />
               <Sparkle className="mt-4 size-4" />
@@ -406,7 +406,7 @@ function Wizard({ step, count, onBack, noDots, children }: { step: number; count
   )
 }
 
-const heading = 'display text-[2.5rem] leading-[0.95] text-title'
+const heading = 'display text-[2rem] leading-[0.95] text-title'
 
 type Choice = { step: Step; label: keyof Dict; hint: keyof Dict; Icon: typeof BulbDoodle }
 const CHOICES: Choice[] = [
@@ -609,7 +609,7 @@ function AddPersonFlow({ onSave, onClose }: { onSave: (name: string, photo?: str
             >
               <div className="flex flex-col gap-3">
                 <FaceDoodle seed="who" aria-hidden className="rough size-16 -rotate-6 text-ink" />
-                <h2 className="display text-[2.5rem] leading-[0.95] text-title">{t.whosItFor}</h2>
+                <h2 className="display text-[2rem] leading-[0.95] text-title">{t.whosItFor}</h2>
               </div>
               <Input
                 id="person-name"
@@ -631,7 +631,7 @@ function AddPersonFlow({ onSave, onClose }: { onSave: (name: string, photo?: str
           {step === 1 && (
             <div className="flex flex-col gap-6">
               <div>
-                <h2 className="display text-[2.5rem] leading-[0.95] text-title">{t.howTheyLook}</h2>
+                <h2 className="display text-[2rem] leading-[0.95] text-title">{t.howTheyLook}</h2>
                 <p className="mt-2 truncate text-muted-foreground">{t.easyToSpot(who)}</p>
               </div>
               {cropping ? null : isPhoto(photo) ? (
@@ -669,7 +669,7 @@ function AddPersonFlow({ onSave, onClose }: { onSave: (name: string, photo?: str
               <div className="flex flex-col gap-3">
                 <GiftDoodle className="rough size-16 rotate-6 text-ink" />
                 <div>
-                  <h2 className="display text-[2.5rem] leading-[0.95] text-title">{t.aFirstIdea}</h2>
+                  <h2 className="display text-[2rem] leading-[0.95] text-title">{t.aFirstIdea}</h2>
                   <p className="mt-2 truncate text-muted-foreground">{t.anythingTheyEnjoy(who)}</p>
                 </div>
               </div>
@@ -709,7 +709,7 @@ function AddPersonFlow({ onSave, onClose }: { onSave: (name: string, photo?: str
                 <SnowDoodle className="rough-sm absolute -right-7 top-4 size-7 rotate-12 text-ink/40" />
               </div>
               <div role="status">
-                <h2 className="display text-[2.5rem] leading-[0.95] text-balance text-title">{t.onTheList(who)}</h2>
+                <h2 className="display text-[2rem] leading-[0.95] text-balance text-title">{t.onTheList(who)}</h2>
                 <p className="mt-2 text-muted-foreground">
                   {idea.trim() ? t.firstIdeaIs(idea.trim()) : t.ideasLater}
                 </p>
