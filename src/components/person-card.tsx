@@ -9,14 +9,14 @@ import {
   useScroll,
   useTransform,
 } from "motion/react";
-import { EllipsisDoodle as Ellipsis, PencilDoodle as Pencil, TrashDoodle as Trash2 } from "@/components/naive";
+import { CheckDoodle as Check, EllipsisDoodle as Ellipsis, PencilDoodle as Pencil, TrashDoodle as Trash2 } from "@/components/naive";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ArrowLeftDoodle as ArrowLeft, ArrowUpRightDoodle as ArrowUpRight, CameraDoodle as Camera, BulbDoodle as Lightbulb, BoxDoodle as PackageCheck, ScissorsDoodle as Scissors, BagDoodle as ShoppingBag, TruckDoodle as Truck } from "@/components/naive";
+import { PinDoodle as MapPin, ArrowLeftDoodle as ArrowLeft, ArrowUpRightDoodle as ArrowUpRight, CameraDoodle as Camera, BulbDoodle as Lightbulb, BoxDoodle as PackageCheck, ScissorsDoodle as Scissors, BagDoodle as ShoppingBag, TruckDoodle as Truck } from "@/components/naive";
 import {
   scale,
   spring,
@@ -30,9 +30,12 @@ import {
   BulbDoodle,
   FaceDoodle,
   GiftDoodle,
+  PlusDoodle,
+  Sparkle,
   Squiggle,
   TruckDoodle,
 } from "@/components/naive";
+import { SlidingNumber } from "@animate-ui/react/primitives/texts/sliding-number";
 import {
   isPhoto,
   kc,
@@ -78,9 +81,11 @@ export const initials = (name: string) =>
 function StepButton({
   gift,
   onStep,
+  className = "",
 }: {
   gift: Gift;
   onStep: (step: Step) => void;
+  className?: string;
 }) {
   const t = useT();
   const press = useTempoTransition(spring.press);
@@ -88,7 +93,7 @@ function StepButton({
   // Received is the end of the row button: a stray tap must not undo it. Going back is the sheet's job.
   const to = nextStep(gift);
   if (!to) return null;
-  // the task button is solid orange: buying, or for a handmade gift, crafting it
+  // the task button is a labelled capsule in the action colour: buying, or for a handmade gift, crafting it
   const task = to === "bought";
   const Icon = !task ? PackageCheck : gift.craft ? Scissors : ShoppingBag;
   return (
@@ -99,13 +104,15 @@ function StepButton({
       initial={{ transform: "scale(1)" }}
       whileTap={{ transform: reduce ? "scale(1)" : `scale(${scale.press})` }}
       transition={press}
-      className={`grid size-11 shrink-0 place-items-center rounded-full outline-none ${
+      className={`shrink-0 outline-none ${className} ${
         task
-          ? "pop bg-orange text-paper"
-          : "dotted text-muted-foreground transition-colors duration-100 hover:bg-panel hover:text-ink"
+          ? "pop capsule h-11 gap-2 bg-orange px-4 whitespace-nowrap text-paper"
+          : // on the colour block; not `dotted`: the Christmas theme greys those, here the ring stays paper
+            "grid size-11 place-items-center rounded-full border-[1.5px] border-dotted border-paper/70 text-paper transition-colors duration-100 hover:bg-paper/15"
       }`}
     >
       <Icon aria-hidden className="size-5" />
+      {task && <span aria-hidden>{gift.craft ? t.madeIt : t.boughtIt}</span>}
     </motion.button>
   );
 }
@@ -161,44 +168,42 @@ export function PersonCard({
   const shown = person.gifts.filter(
     (g) => g.step === (quiet ? "bought" : "idea"),
   );
-  // a drawn face sits on a light panel; a photo keeps the dark ground and the gradient that keeps the name readable on it
+  // the picture is a square tile; the name and the next idea sit under it, so they never cover a photo
   const photo = isPhoto(person.photo);
   return (
     <div
-      className={`group relative isolate flex aspect-[4/5] flex-col justify-end overflow-hidden rounded-[24px] p-3.5 transition-[filter,opacity] duration-200 ${
-        photo ? "keep-tone bg-ink text-paper" : "bg-panel card-edge text-ink"
-      } ${
+      className={`group relative isolate flex flex-col gap-2.5 transition-[filter,opacity] duration-200 ${
         quiet ? "opacity-55 grayscale night:brightness-50 hover:opacity-100 hover:grayscale-0 hover:brightness-100" : ""
       }`}
     >
-      {photo ? (
-        <img
-          src={person.photo}
-          alt=""
-          className="absolute inset-0 -z-10 size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-        />
-      ) : (
-        <FaceDoodle
-          seed={person.id}
-          face={person.face}
-          className="rough absolute inset-x-0 top-0 bottom-[22%] -z-10 m-auto aspect-square h-auto w-[60%] text-ink"
-        />
-      )}
-      {photo && (
-        <span
-          aria-hidden
-          className="absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-linear-to-t from-ink/85 to-transparent"
-        />
-      )}
+      <div
+        className={`relative aspect-square overflow-hidden rounded-[24px] ${
+          photo ? "bg-ink" : "bg-panel card-edge text-ink"
+        }`}
+      >
+        {photo ? (
+          <img
+            src={person.photo}
+            alt=""
+            className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          />
+        ) : (
+          <FaceDoodle
+            seed={person.id}
+            face={person.face}
+            className="rough absolute inset-0 m-auto aspect-square h-auto w-[60%] text-ink"
+          />
+        )}
+      </div>
       <button
         type="button"
         onClick={onOpen}
-        className="min-w-0 text-left outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-4 focus-visible:after:outline-current"
+        className="min-w-0 px-1 text-left text-ink outline-none after:absolute after:inset-0 after:rounded-[24px] focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-current"
       >
-        <span className="display block truncate pb-[0.05em] text-[1.5rem] leading-none">
+        <span className="display block truncate text-nowrap! pb-[0.05em] text-[1.5rem] leading-none">
           {person.name}
         </span>
-        <span className="mt-1 flex items-center gap-1.5 text-sm">
+        <span className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
           {shown.length ? (
             <>
               <span className="min-w-0 truncate">{shown[0].name}</span>
@@ -219,7 +224,7 @@ export function PersonCard({
         <PlusButton
           onClick={onAddIdea}
           aria-label={t.addIdeaFor(person.name)}
-          className="absolute top-2.5 right-2.5 size-11 rounded-[14px]"
+          className="absolute top-2.5 right-2.5 z-10 size-11 rounded-[14px]"
           iconClassName="size-5"
         />
       )}
@@ -227,25 +232,37 @@ export function PersonCard({
   );
 }
 
-/** Gift rows on dotted rules; `quiet` is the denser, muted version for gifts that only wait. */
+/**
+ * Without `onColor`: the ideas as gift tags in a grid, two on a phone and more as the card widens. Each tag is the
+ * name large, only the details that exist (price, shop, note, link), and its buy capsule as the footer.
+ * `onColor`: the rows inside the coloured "sorted" block: paper text, no prices, and a received gift ends in a filled
+ * check that pops in.
+ */
 function GiftList({
   gifts,
   onEditGift,
   onStep,
-  quiet,
+  onColor,
 }: {
   gifts: Gift[];
   onEditGift: (gift: Gift) => void;
   onStep: (giftId: string, step: Step) => void;
-  quiet?: boolean;
+  onColor?: boolean;
 }) {
   const t = useT();
   const prices = usePrices();
   const move = useTempoTransition(spring.reflow);
   const fade = useTempoTransition(transition.fade);
+  const pop = useTempoTransition(spring.press);
+  const reduce = useShouldReduceMotion();
   return (
     <ul
-      className={`border-t-[1.5px] border-dotted ${quiet ? "mt-3 border-ink/40" : "mt-6 border-ink"}`}
+      className={
+        onColor
+          ? "mt-2 border-t-[1.5px] border-dotted border-paper/35"
+          : // the grid follows the card, not the screen: half width beside Sorted, full width without it
+            "mt-6 grid grid-cols-2 gap-3 @md:grid-cols-3 @3xl:grid-cols-4 @5xl:grid-cols-5"
+      }
     >
       <AnimatePresence mode="popLayout" initial={false}>
         {gifts.map((gift) => (
@@ -260,52 +277,82 @@ function GiftList({
             }}
             exit={{ opacity: 0, scale: 0.96, transition: fade }}
             transition={move}
-            className={`grid grid-cols-[1fr_auto] items-center gap-x-4 border-b-[1.5px] border-dotted ${
-              quiet ? "border-ink/40 py-1" : "border-ink py-3"
-            }`}
+            className={
+              onColor
+                ? "grid grid-cols-[1fr_auto] items-center gap-x-4 border-b-[1.5px] border-dotted border-paper/35 py-1"
+                : // one idea alone gets the whole width, so it never sits as half a row
+                  `dotted relative flex min-w-0 flex-col gap-3 rounded-[24px] p-3 ${gifts.length === 1 ? "col-span-full" : ""}`
+            }
           >
-            <div className="min-w-0">
-              <button
-                type="button"
-                onClick={() => onEditGift(gift)}
-                className="block min-h-11 w-full rounded-[12px] py-1 text-left outline-none hover:text-orange"
-              >
-                <span
-                  className={`line-clamp-2 wrap-anywhere ${quiet ? "text-muted-foreground" : "body-lead"}`}
+            {onColor ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onEditGift(gift)}
+                  className="block min-h-11 w-full min-w-0 rounded-[12px] py-1 text-left outline-none hover:text-paper/75"
                 >
-                  {gift.name}
-                </span>
-                {!quiet && (
-                  <span className="block truncate text-muted-foreground tabular-nums">
-                    {[
-                      gift.craft && t.handmade,
-                      gift.place,
-                      prices && (gift.price == null ? t.noPrice : `${kc(gift.price)} Kč`),
-                      gift.note,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
+                  <span className="line-clamp-2 text-lg leading-snug font-medium wrap-break-word">{gift.name}</span>
+                  {gift.step === "bought" && gift.parcelNote && (
+                    <span className="block truncate text-sm">{gift.parcelNote}</span>
+                  )}
+                </button>
+                {gift.step === "received" ? (
+                  // done: the same 44px slot as the button, so names keep one edge
+                  <span className="grid size-11 place-items-center">
+                    <motion.span
+                      initial={{ transform: reduce ? "scale(1)" : "scale(0)" }}
+                      animate={{ transform: "scale(1)" }}
+                      transition={pop}
+                      className="grid size-8 place-items-center rounded-full bg-paper text-violet"
+                    >
+                      <Check aria-hidden className="size-5" />
+                    </motion.span>
                   </span>
+                ) : (
+                  <StepButton gift={gift} onStep={(step) => onStep(gift.id, step)} />
                 )}
-              </button>
-              {gift.link && !quiet && (
-                <a
-                  href={gift.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex max-w-full items-center gap-1 py-1.5 underline decoration-orange decoration-2 underline-offset-4 hover:text-orange"
+              </>
+            ) : (
+              <>
+                {/* the tag's string hole */}
+                <span aria-hidden className="dotted absolute top-3 right-3 size-3 rounded-full text-muted-foreground" />
+                <button
+                  type="button"
+                  onClick={() => onEditGift(gift)}
+                  className="flex min-h-11 w-full flex-col gap-1.5 rounded-[14px] px-1 pt-4 text-left outline-none transition-colors duration-100 hover:text-orange"
                 >
-                  <span className="truncate">{host(gift.link)}</span>
-                  <ArrowUpRight className="size-4 shrink-0" />
-                </a>
-              )}
-            </div>
-            <div className="flex items-center gap-3">
-              <StepButton
-                gift={gift}
-                onStep={(step) => onStep(gift.id, step)}
-              />
-            </div>
+                  <span className="line-clamp-3 text-lg leading-snug font-medium wrap-break-word">{gift.name}</span>
+                  {/* only what is known; a missing price is not worth a line of grey */}
+                  {prices && gift.price != null && (
+                    <span className="font-medium tabular-nums">{kc(gift.price)} Kč</span>
+                  )}
+                  {(gift.place || gift.craft) && (
+                    <span className="flex min-w-0 items-start gap-1 text-sm text-muted-foreground">
+                      {gift.craft ? (
+                        <Scissors aria-hidden className="mt-0.5 size-4 shrink-0" />
+                      ) : (
+                        <MapPin aria-hidden className="mt-0.5 size-4 shrink-0" />
+                      )}
+                      <span className="line-clamp-2 wrap-anywhere">{gift.craft ? t.handmade : gift.place}</span>
+                    </span>
+                  )}
+                  {gift.note && <span className="line-clamp-2 text-sm text-muted-foreground">{gift.note}</span>}
+                </button>
+                {gift.link && (
+                  <a
+                    href={gift.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="-mt-2 inline-flex min-h-11 max-w-full items-center gap-1 self-start px-1 text-sm underline decoration-orange decoration-2 underline-offset-4 transition-colors duration-100 hover:text-orange"
+                  >
+                    <span className="truncate">{host(gift.link)}</span>
+                    <ArrowUpRight className="size-4 shrink-0" />
+                  </a>
+                )}
+                {/* the footer: tags in a row keep their buttons on one line, whatever the names above them */}
+                <StepButton gift={gift} onStep={(step) => onStep(gift.id, step)} className="mt-auto w-full" />
+              </>
+            )}
           </motion.li>
         ))}
       </AnimatePresence>
@@ -321,14 +368,17 @@ export function PersonHero({
   person,
   onBack,
   onEdit,
+  onRename,
   menu,
 }: {
   person: Person;
   onBack: () => void;
   onEdit: () => void;
+  onRename: (name: string) => void;
   menu: ReactNode;
 }) {
   const t = useT();
+  const [renaming, setRenaming] = useState(false);
   const hero = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLElement>(null);
@@ -389,6 +439,8 @@ export function PersonHero({
   const photoBlur = useTransform(progress, (p) => `blur(${p * 18}px)`);
   const photoScale = useTransform(progress, (p) => 1 + p * 0.15);
   const camera = useTransform(progress, [0, 0.4], [1, 0]);
+  // once it has mostly faded it stops taking taps, so it can't catch taps meant for what scrolls under it
+  const cameraHit = useTransform(camera, (o) => (o > 0.5 ? "auto" : "none"));
   // a drawn face sits straight on the page; a photo keeps the gradients that keep white text readable on it,
   // and grows more transparent with the scroll, so the sticky row ends on the page colour, not a dark bar
   const photo = isPhoto(person.photo);
@@ -499,15 +551,44 @@ export function PersonHero({
           style={{ y: nameY, scale: nameScale }}
           className="display status-type pointer-events-none relative z-20 col-start-2 text-center wrap-anywhere"
         >
-          {person.name}
+          {/* tap the name to rewrite it in place: Enter or leaving the field saves, Escape keeps the old name */}
+          {renaming ? (
+            <input
+              autoFocus
+              defaultValue={person.name}
+              aria-label={t.name}
+              enterKeyHint="done"
+              autoComplete="off"
+              onFocus={(e) => e.currentTarget.select()}
+              onBlur={(e) => {
+                const next = e.currentTarget.value.trim();
+                if (next && next !== person.name) onRename(next);
+                setRenaming(false);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") e.currentTarget.value = person.name;
+                if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
+              }}
+              className="pointer-events-auto h-[calc(0.94em+2px)] w-full border-b-2 border-dotted border-current/40 bg-transparent p-0 text-center outline-none"
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setRenaming(true)}
+              aria-label={t.renameOf(person.name)}
+              className="pointer-events-auto max-w-full cursor-text border-b-2 border-transparent text-center decoration-current/40 decoration-dotted decoration-2 underline-offset-[0.12em] outline-none hover:underline focus-visible:underline"
+            >
+              {person.name}
+            </button>
+          )}
         </motion.h1>
         {!photo && (
           <motion.button
             type="button"
             onClick={onEdit}
-            style={{ opacity: camera }}
+            style={{ opacity: camera, pointerEvents: cameraHit }}
             aria-label={t.addPhotoOf(person.name)}
-            className="pointer-events-auto grid size-11 place-items-center rounded-full bg-ink/8 transition-colors duration-100 hover:bg-ink hover:text-paper"
+            className="grid size-11 place-items-center rounded-full bg-ink/8 transition-colors duration-100 hover:bg-ink hover:text-paper"
           >
             <Camera className="size-5" />
           </motion.button>
@@ -578,103 +659,151 @@ export function PersonPage({
   const bought = person.gifts.filter((g) => g.step === "bought");
   const received = person.gifts.filter((g) => g.step === "received");
 
+  const done = bought.length + received.length;
+  const toBuy = ideas.reduce((sum, g) => sum + (g.price ?? 0), 0);
+  const allHome = count > 0 && received.length === count;
+  const reduce = useShouldReduceMotion();
+  // handmade gifts share the bought step, so the sub-heading names what is in it
+  const boughtTitle = bought.every((g) => g.craft)
+    ? t.sectionCrafted
+    : bought.some((g) => g.craft)
+      ? t.boughtAndCrafted
+      : t.boughtOnTheWay;
+  // section labels are small caps pills so they never read as one more gift
+  const sub = "mt-6 mb-1 flex w-fit items-center gap-1.5 rounded-full bg-paper/15 py-1 pr-3 pl-2 text-xs font-semibold tracking-wider uppercase";
+
   return (
     <>
-      {/* Ideas are the work left to do; bought and received only wait, so they step back visually. */}
+      {/* Ideas are the work: a cream panel of gift tags first (it never moves, so a tap never jumps the page). What is
+          bought or home is the reward: one colour block beside it, under it on a phone. */}
       <LayoutGroup>
-        <section
-          aria-labelledby="ideas"
-          className="mx-auto max-w-[1328px] rounded-[32px] bg-panel card-edge p-6 md:rounded-[40px] md:p-10"
-        >
-          <div className="flex items-center gap-4">
-            <h3
-              id="ideas"
-              className="display compact-heading flex items-center gap-2 text-title"
-            >
-              <BulbDoodle className="rough-sm size-[0.8em] shrink-0" />
-              <span className="relative">
-                {t.ideasToBuy}
-                <Squiggle />
-              </span>
-              {ideas.length > 0 && (
-                <>
-                  {" "}
-                  <span className="text-muted-foreground tabular-nums">
-                    {ideas.length}
+        <div className="mx-auto grid max-w-[1328px] items-start gap-4 md:grid-cols-2">
+          <section
+            aria-labelledby="ideas"
+            className={`@container rounded-[32px] bg-panel card-edge p-5 md:rounded-[40px] md:p-10 ${
+              done ? "" : "md:col-span-2"
+            }`}
+          >
+            <div className="flex items-start gap-4">
+              <div className="min-w-0">
+                <h3
+                  id="ideas"
+                  className="display compact-heading flex items-center gap-2 text-title"
+                >
+                  <BulbDoodle className="rough-sm size-[0.8em] shrink-0" />
+                  <span className="relative">
+                    {t.ideasToBuy}
+                    <Squiggle />
                   </span>
+                </h3>
+                {ideas.length > 0 && (
+                  <p className="mt-3 text-muted-foreground tabular-nums">
+                    {t.ideasLeft(ideas.length)}
+                    {prices && toBuy > 0 && ` · ${kc(toBuy)} Kč`}
+                  </p>
+                )}
+              </div>
+              <PlusButton
+                onClick={onAddGift}
+                aria-label={t.addIdeaFor(person.name)}
+                className="ml-auto size-12 shrink-0 rounded-full"
+              />
+            </div>
+            {ideas.length ? (
+              <GiftList gifts={ideas} onEditGift={onEditGift} onStep={onStep} />
+            ) : count ? (
+              <p className="mt-6 border-t-[1.5px] border-dotted border-ink pt-5 text-muted-foreground">
+                {t.nothingLeftFor(person.name)}
+              </p>
+            ) : (
+              // no gifts at all: a real invitation, not a blank card
+              <div className="mt-6 flex flex-col items-center gap-4 border-t-[1.5px] border-dotted border-ink pt-10 pb-4 text-center">
+                <span className="relative">
+                  <GiftDoodle aria-hidden className="rough size-24 -rotate-6 animate-float text-ink motion-reduce:animate-none" />
+                  <Sparkle aria-hidden className="rough absolute -top-1 -right-6 size-5 animate-twinkle text-highlight motion-reduce:animate-none" />
+                </span>
+                <div className="flex flex-col items-center gap-1">
+                  <p className="body-lead">{t.noIdeas}</p>
+                  <p className="max-w-xs text-balance text-muted-foreground">{t.roughIdea}</p>
+                </div>
+                <button type="button" onClick={onAddGift} className="capsule pop mt-2 bg-orange text-paper">
+                  <PlusDoodle aria-hidden className="size-5" /> {t.addAnIdea}
+                </button>
+              </div>
+            )}
+          </section>
+
+          {done > 0 && (
+            <section
+              aria-labelledby="sorted"
+              className="relative isolate overflow-hidden rounded-[32px] bg-violet p-6 text-paper md:rounded-[40px] md:p-10"
+            >
+              <AnimatePresence initial={false}>
+                {allHome && (
+                  <motion.span
+                    key="party"
+                    aria-hidden
+                    initial={{ opacity: 0, transform: reduce ? "none" : "translateY(16px) rotate(-6deg)" }}
+                    animate={{ opacity: 1, transform: "translateY(0px) rotate(-6deg)" }}
+                    exit={{ opacity: 0 }}
+                    transition={{ type: "spring", stiffness: 260, damping: 18 }}
+                    className="absolute top-4 right-4 -z-10 md:top-8 md:right-8"
+                  >
+                    <GiftDoodle className="rough size-24 animate-float text-paper [--highlight:var(--orange)] motion-reduce:animate-none md:size-32" />
+                    <Sparkle className="rough absolute -top-2 -left-5 size-5 animate-twinkle text-paper/80 motion-reduce:animate-none" />
+                  </motion.span>
+                )}
+              </AnimatePresence>
+              <h3
+                id="sorted"
+                className="display compact-heading flex items-baseline gap-3 text-paper"
+              >
+                {allHome ? t.allHome : t.sorted}
+                <span className="flex tabular-nums text-paper/75">
+                  <SlidingNumber number={done} aria-hidden />
+                  <span aria-hidden>/{count}</span>
+                  <span className="sr-only">{`${done}/${count}`}</span>
+                </span>
+              </h3>
+              {/* one pip per gift: home is solid, on the way half, still an idea only a ring; they fill as gifts move */}
+              <ul aria-hidden className="mt-4 flex flex-wrap gap-1.5">
+                {[...received, ...bought, ...ideas].map((g, i) => (
+                  <li
+                    key={i}
+                    className={`size-3 rounded-full border-[1.5px] border-paper transition-colors duration-500 ${
+                      g.step === "received" ? "bg-paper" : g.step === "bought" ? "bg-paper/45" : ""
+                    }`}
+                  />
+                ))}
+              </ul>
+              {allHome && <p className="mt-4 max-w-[60%]">{t.nothingLeft}</p>}
+
+              {bought.length > 0 && (
+                <>
+                  <h4 className={sub}>
+                    <TruckDoodle aria-hidden className="rough-sm size-4" />
+                    {boughtTitle} <span className="tabular-nums">{bought.length}</span>
+                  </h4>
+                  <GiftList gifts={bought} onEditGift={onEditGift} onStep={onStep} onColor />
                 </>
               )}
-            </h3>
-            <PlusButton
-              onClick={onAddGift}
-              aria-label={t.addIdeaFor(person.name)}
-              className="ml-auto size-12 shrink-0 rounded-full"
-            />
-          </div>
-          {ideas.length ? (
-            <GiftList gifts={ideas} onEditGift={onEditGift} onStep={onStep} />
-          ) : (
-            <p className="body-lead mt-6 flex items-center gap-4 border-t-[1.5px] border-dotted border-ink pt-6 text-muted-foreground">
-              <GiftDoodle className="rough size-20 shrink-0 -rotate-6 text-ink" />
-              {person.gifts.length
-                ? t.nothingLeftFor(person.name)
-                : t.noIdeas}
-            </p>
+              {received.length > 0 && (
+                <>
+                  <h4 className={sub}>
+                    <BoxDoodle aria-hidden className="rough-sm size-4" />
+                    {t.received} <span className="tabular-nums">{received.length}</span>
+                  </h4>
+                  <GiftList gifts={received} onEditGift={onEditGift} onStep={onStep} onColor />
+                </>
+              )}
+            </section>
           )}
-        </section>
-
-        {bought.length > 0 && (
-          <section
-            aria-labelledby="bought"
-            className="mx-auto mt-10 max-w-[1328px] px-2 md:px-6"
-          >
-            <h3
-              id="bought"
-              className="display flex items-center gap-2 text-2xl leading-none text-muted-foreground"
-            >
-              <TruckDoodle className="rough-sm size-6" />
-              {/* handmade gifts share this step, so the heading names what is in it */}
-              {bought.every((g) => g.craft)
-                ? t.sectionCrafted
-                : bought.some((g) => g.craft)
-                  ? t.boughtAndCrafted
-                  : t.boughtOnTheWay}{" "}
-              <span className="tabular-nums">{bought.length}</span>
-            </h3>
-            <GiftList
-              gifts={bought}
-              onEditGift={onEditGift}
-              onStep={onStep}
-              quiet
-            />
-          </section>
-        )}
-
-        {received.length > 0 && (
-          <section
-            aria-labelledby="received"
-            className="mx-auto mt-10 max-w-[1328px] px-2 md:px-6"
-          >
-            <h3
-              id="received"
-              className="display flex items-center gap-2 text-2xl leading-none text-muted-foreground"
-            >
-              <BoxDoodle className="rough-sm size-6" />
-              {t.received} <span className="tabular-nums">{received.length}</span>
-            </h3>
-            <GiftList
-              gifts={received}
-              onEditGift={onEditGift}
-              onStep={onStep}
-              quiet
-            />
-          </section>
-        )}
+        </div>
       </LayoutGroup>
 
       {/* money is reference: one quiet line after the gifts */}
       {prices && count > 0 && (
-        <div className="mx-auto mt-10 grid max-w-[1328px]">
+        <div className="mx-auto mt-4 grid max-w-[1328px]">
           <Money spent={spent} planned={planned} />
         </div>
       )}

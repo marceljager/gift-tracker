@@ -46,24 +46,88 @@ export function load(): Person[] {
   }
 }
 
-export function save(people: Person[]) {
-  localStorage.setItem(KEY, JSON.stringify(people))
+// photos live in IndexedDB: localStorage holds ~5 MB and five 960px photos filled it, so saving threw and the app went white
+const DB = 'christmas-list'
+let photosReady = false
+let savedPhotos = ''
+
+function photoStore(mode: IDBTransactionMode): Promise<IDBObjectStore> {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open(DB, 1)
+    open.onupgradeneeded = () => open.result.createObjectStore('photos')
+    open.onsuccess = () => resolve(open.result.transaction('photos', mode).objectStore('photos'))
+    open.onerror = () => reject(open.error)
+  })
 }
 
-// sharp enough for the full-width hero on a 3x phone, still ~100 KB, so a family's worth fits in localStorage
-// shortcut: ~40 photos fill localStorage's 5 MB and save() then throws; move photos to IndexedDB if lists grow that big
+/** Everyone's photos by person id. Until they are read, save() keeps photos in localStorage and never writes IndexedDB. */
+export async function loadPhotos(): Promise<Record<string, string>> {
+  try {
+    const store = await photoStore('readonly')
+    const photos = await new Promise<Record<string, string>>((resolve, reject) => {
+      const get = store.get('all')
+      get.onsuccess = () => resolve(get.result ?? {})
+      get.onerror = () => reject(get.error)
+    })
+    savedPhotos = JSON.stringify(photos)
+    photosReady = true
+    return photos
+  } catch (error) {
+    console.error('Could not read photos', error)
+    return {}
+  }
+}
+
+let latest = 0
+const writeList = (people: Person[], keepPhotos: boolean) => {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(keepPhotos ? people : people.map(({ photo: _, ...rest }) => rest)))
+  } catch (error) {
+    console.error('Could not save the list', error)
+  }
+}
+
+export function save(people: Person[]) {
+  const call = ++latest
+  if (!photosReady) return writeList(people, true)
+  const photos = Object.fromEntries(people.filter((p) => isPhoto(p.photo)).map((p) => [p.id, p.photo]))
+  const json = JSON.stringify(photos)
+  if (json === savedPhotos) return writeList(people, false)
+  // the list drops its photos only once IndexedDB has them, so a failed write loses nothing
+  photoStore('readwrite')
+    .then((store) => new Promise<void>((resolve, reject) => {
+      store.put(photos, 'all')
+      store.transaction.oncomplete = () => resolve()
+      store.transaction.onerror = () => reject(store.transaction.error)
+    }))
+    .then(() => {
+      savedPhotos = json
+      if (call === latest) writeList(people, false)
+    })
+    .catch((error) => {
+      console.error('Could not save photos', error)
+      if (call === latest) writeList(people, true)
+    })
+}
+
+// sharp enough for the full-width hero on a 3x phone
 const PHOTO_SIZE = 960
 
-/** A picked image as a square JPEG data URL (center crop), never upscaled past the source. */
-export async function toPhoto(file: File): Promise<string> {
+/** The square of the source picked in the crop step, in source pixels. */
+export type Crop = { x: number; y: number; side: number }
+
+/** A picked image as a square JPEG data URL (the given crop, else the centre), never upscaled past the source. */
+export async function toPhoto(file: File, crop?: Crop): Promise<string> {
   const image = await createImageBitmap(file)
-  const side = Math.min(image.width, image.height)
-  const size = Math.min(PHOTO_SIZE, side)
+  const side = crop?.side ?? Math.min(image.width, image.height)
+  const x = crop?.x ?? (image.width - side) / 2
+  const y = crop?.y ?? (image.height - side) / 2
+  const size = Math.round(Math.min(PHOTO_SIZE, side))
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = size
   const context = canvas.getContext('2d')!
   context.imageSmoothingQuality = 'high'
-  context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, size, size)
+  context.drawImage(image, x, y, side, side, 0, 0, size, size)
   image.close()
   return canvas.toDataURL('image/jpeg', 0.85)
 }

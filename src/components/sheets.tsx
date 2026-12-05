@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
 import { Input } from '@/components/ui/input'
 import { BoxDoodle, BulbDoodle, ScissorsDoodle, FaceDoodle, FACE_ORDER, faceOf, GiftDoodle, Sparkle, SnowDoodle, TruckDoodle } from '@/components/naive'
@@ -9,6 +9,7 @@ import { CalendarDoodle as Calendar, PhoneDoodle, PiggyDoodle } from '@/componen
 import { ArrowLeftDoodle as ArrowLeft, ArrowRightDoodle as ArrowRight, CameraDoodle as Camera, CheckDoodle as Check, GlobeDoodle as Globe, PinDoodle as MapPin, PlusDoodle as Plus, ScissorsDoodle as Scissors, TrashDoodle as Trash2 } from '@/components/naive'
 import { AnimatePresence, motion } from 'motion/react'
 import { StepLabel, stepClass } from '@/components/person-card'
+import { PhotoCrop } from '@/components/photo-crop'
 import { countdownDate, toDay, usePrices, type Settings, type Theme } from '@/lib/settings'
 import { DICTS, LANGS, useT, type Dict } from '@/lib/i18n'
 import { cleanLink, isPhoto, parsePrice, sourceOf, STEPS, toPhoto, type Gift, type Source, type Step } from '@/lib/gifts'
@@ -488,6 +489,7 @@ function AddPersonFlow({ onSave, onClose }: { onSave: (name: string, photo?: str
   const [step, setStep] = useState(0)
   const [name, setName] = useState('')
   const [photo, setPhoto] = useState<string>()
+  const [cropping, setCropping] = useState(false)
   const [face, setFace] = useState<number>()
   const [idea, setIdea] = useState('')
   const who = name.trim()
@@ -543,12 +545,13 @@ function AddPersonFlow({ onSave, onClose }: { onSave: (name: string, photo?: str
                 <h2 className="display text-[2.5rem] leading-[0.95] text-title">{t.howTheyLook}</h2>
                 <p className="mt-2 truncate text-muted-foreground">{t.easyToSpot(who)}</p>
               </div>
-              {isPhoto(photo) ? (
+              {cropping ? null : isPhoto(photo) ? (
                 <img src={photo} alt="" className="mx-auto size-36 rounded-[36px] object-cover" />
               ) : (
                 <FaceDoodle seed={who} face={shownFace} className="rough mx-auto size-36 text-ink" />
               )}
               <AvatarPicker
+                onCropping={setCropping}
                 seed={who}
                 face={shownFace}
                 photo={photo}
@@ -558,9 +561,11 @@ function AddPersonFlow({ onSave, onClose }: { onSave: (name: string, photo?: str
                 }}
                 onPhoto={setPhoto}
               />
-              <button type="button" onClick={() => setStep(2)} className={`${action} pop bg-orange text-paper`}>
-                {t.next} <ArrowRight className="size-5" />
-              </button>
+              {!cropping && (
+                <button type="button" onClick={() => setStep(2)} className={`${action} pop bg-orange text-paper`}>
+                  {t.next} <ArrowRight className="size-5" />
+                </button>
+              )}
             </div>
           )}
 
@@ -644,20 +649,46 @@ function AvatarPicker({
   photo,
   onFace,
   onPhoto,
+  onCropping,
 }: {
   seed: string
   face: number
   photo?: string
   onFace: (face: number) => void
   onPhoto: (photo: string) => void
+  /** while the crop step shows, so a big preview above can step aside */
+  onCropping?: (on: boolean) => void
 }) {
   const t = useT()
   const [error, setError] = useState<string>()
+  const [picked, setPicked] = useState<File>()
+  useEffect(() => onCropping?.(!!picked), [picked, onCropping])
   const hasPhoto = isPhoto(photo)
   const cell = (on: boolean) =>
     `relative grid aspect-square cursor-pointer place-items-center overflow-hidden rounded-[16px] transition-colors duration-100 ${
       on ? 'bg-canvas ring-2 ring-orange ring-offset-2 ring-offset-panel' : 'dotted text-ink/40 hover:bg-canvas'
     }`
+  if (picked) {
+    return (
+      <PhotoCrop
+        file={picked}
+        onCancel={() => setPicked(undefined)}
+        onError={() => {
+          setPicked(undefined)
+          setError(t.badImage)
+        }}
+        onDone={async (crop) => {
+          try {
+            onPhoto(await toPhoto(picked, crop))
+            setError(undefined)
+          } catch {
+            setError(t.badImage)
+          }
+          setPicked(undefined)
+        }}
+      />
+    )
+  }
   return (
     <div className="flex flex-col gap-2">
       <div className="grid grid-cols-6 gap-2">
@@ -668,16 +699,10 @@ function AvatarPicker({
             accept="image/*"
             className="sr-only"
             aria-label={hasPhoto ? t.changePhoto : t.addAPhoto}
-            onChange={async (event) => {
+            onChange={(event) => {
               const file = event.target.files?.[0]
               event.target.value = ''
-              if (!file) return
-              try {
-                onPhoto(await toPhoto(file))
-                setError(undefined)
-              } catch {
-                setError(t.badImage)
-              }
+              if (file) setPicked(file)
             }}
           />
         </label>

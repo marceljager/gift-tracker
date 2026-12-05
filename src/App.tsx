@@ -53,7 +53,7 @@ import {
   TreeDoodle,
   TruckDoodle,
 } from "@/components/naive";
-import { load, save, totals, type Gift, type Person } from "@/lib/gifts";
+import { load, loadPhotos, save, totals, type Gift, type Person } from "@/lib/gifts";
 
 // on the open Duo the vertical nav sits under the status column (64pt bar, 16pt from the edge, centred on it), so content keeps 96pt clear there
 const wrap =
@@ -82,6 +82,12 @@ const newId = () =>
 function Screen() {
   const [people, setPeople] = useState<Person[]>(load);
   useEffect(() => save(people), [people]);
+  // photos come from IndexedDB a moment after the list; photos older versions kept in the list stay until saved over
+  useEffect(() => {
+    loadPhotos().then((photos) =>
+      setPeople((all) => all.map((p) => (photos[p.id] ? { ...p, photo: photos[p.id] } : p))),
+    );
+  }, []);
 
   const [giftSheet, setGiftSheet] = useState<GiftSheetState>({
     open: false,
@@ -280,6 +286,9 @@ function Screen() {
                   person={current}
                   onBack={back}
                   onEdit={() => openPerson(current)}
+                  onRename={(name) =>
+                    setPeople((all) => all.map((p) => (p.id === current.id ? { ...p, name } : p)))
+                  }
                   menu={
                     <PersonMenu
                       person={current}
