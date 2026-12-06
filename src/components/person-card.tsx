@@ -212,6 +212,17 @@ const host = (link: string) => new URL(link).hostname.replace(/^www\./, "");
 /** Two tiles per line on a phone, more on wider screens. */
 export const PEOPLE_GRID = "grid-cols-2 md:grid-cols-4 lg:grid-cols-6";
 
+// where the presents sit around a done person's picture, peeking over its edges; a fixed festive palette, since a
+// theme carries only two or three colours of its own
+const PRESENTS = [
+  { className: "-right-[6%] -bottom-[5%] w-[36%] rotate-[8deg] [--highlight:#e63946]" },
+  { className: "-top-[7%] -left-[6%] w-[28%] -rotate-12 [--highlight:#ffbe0b]" },
+  { className: "-left-[5%] bottom-[14%] w-[22%] rotate-[14deg] [--highlight:#3a86ff]" },
+  { className: "top-[10%] -right-[5%] w-[20%] -rotate-[10deg] [--highlight:#2a9d8f]" },
+  { className: "-bottom-[7%] left-[30%] w-[20%] -rotate-6 [--highlight:#ff70a6]" },
+  { className: "-top-[6%] left-[40%] w-[18%] rotate-12 [--highlight:#8338ec]" },
+];
+
 /** Frosted floating glass for the bottom nav; the shadow stays tight, so it never spills into the home bar strip below. */
 export const GLASS =
   "rounded-[32px] bg-panel/60 shadow-[0_2px_16px_-6px_rgb(7_6_7/0.22),inset_0_1px_0_rgb(255_255_255/0.7)] ring-1 ring-ink/10 backdrop-blur-xl backdrop-saturate-150 night:bg-panel/90 night:shadow-[0_2px_16px_-6px_rgb(0_0_0/0.6)] night:ring-ink/8";
@@ -219,18 +230,18 @@ export const GLASS =
 /**
  * A person on the main list as a photo tile. The job is a gift for everyone, so the tile says what is left to buy,
  * not what it costs: with ideas it names the next one; with none it offers to add one right there.
- * Waiting and finished people (`quiet`) get the same tile, grayed and faded back.
+ * People marked done keep their colours and get a little pile of presents around the picture, one per gift (up to six).
  */
 export function PersonCard({
   person,
   onOpen,
   onAddIdea,
-  quiet,
+  done,
 }: {
   person: Person;
   onOpen: () => void;
   onAddIdea?: () => void;
-  quiet?: boolean;
+  done?: boolean;
 }) {
   const t = useT();
   // the second line counts: gifts already bought or home, and ideas still to buy
@@ -239,11 +250,7 @@ export function PersonCard({
   // the picture is a square tile; the name and the next idea sit under it, so they never cover a photo
   const photo = isPhoto(person.photo);
   return (
-    <div
-      className={`group relative isolate flex flex-col gap-2.5 transition-[filter,opacity] duration-200 ${
-        quiet ? "opacity-55 grayscale night:brightness-50 hover:opacity-100 hover:grayscale-0 hover:brightness-100" : ""
-      }`}
-    >
+    <div className="group relative isolate flex flex-col gap-2.5">
       <div
         className={`relative aspect-square overflow-hidden rounded-[24px] ${
           photo ? "bg-ink" : "bg-panel card-edge text-ink"
@@ -263,6 +270,18 @@ export function PersonCard({
           />
         )}
       </div>
+      {done && (
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 aspect-square">
+          {PRESENTS.slice(0, Math.max(1, person.gifts.length)).map((p, i) => (
+            <GiftDoodle
+              key={i}
+              className={`rough absolute h-auto text-ink animate-float motion-reduce:animate-none ${p.className}`}
+              style={{ animationDelay: `${i * -0.7}s` }}
+            />
+          ))}
+          <Sparkle className="rough absolute -top-3 right-[18%] size-5 animate-twinkle text-highlight motion-reduce:animate-none" />
+        </div>
+      )}
       <button
         type="button"
         onClick={onOpen}
@@ -660,10 +679,12 @@ export function PersonHero({
 export function PersonMenu({
   person,
   onRename,
+  onToggleDone,
   onRemove,
 }: {
   person: Person;
   onRename: () => void;
+  onToggleDone: () => void;
   onRemove: () => void;
 }) {
   const t = useT();
@@ -683,6 +704,9 @@ export function PersonMenu({
         <DropdownMenuItem className={menuItem} onSelect={onRename}>
           <Pencil /> {t.edit}
         </DropdownMenuItem>
+        <DropdownMenuItem className={menuItem} onSelect={onToggleDone}>
+          <Check /> {person.done ? t.notDone : t.markDone}
+        </DropdownMenuItem>
         <DropdownMenuItem
           className={`${menuItem} text-destructive focus:bg-destructive/10`}
           variant="destructive"
@@ -699,11 +723,13 @@ export function PersonMenu({
 export function PersonPage({
   person,
   onAddGift,
+  onToggleDone,
   onEditGift,
   onStep,
 }: {
   person: Person;
   onAddGift: () => void;
+  onToggleDone: () => void;
   onEditGift: (gift: Gift) => void;
   onStep: (giftId: string, step: Step) => void;
 }) {
@@ -844,6 +870,17 @@ export function PersonPage({
                   <GiftList gifts={received} onEditGift={onEditGift} onStep={onStep} onColor />
                 </>
               )}
+              {/* closing the reward card: done is the owner's call, never worked out from the steps */}
+              <button
+                type="button"
+                onClick={onToggleDone}
+                aria-pressed={!!person.done}
+                className={`capsule mt-6 h-14 w-full ${
+                  person.done ? "bg-paper/15 text-paper hover:bg-paper/25" : "bg-paper text-ink hover:bg-paper/85"
+                }`}
+              >
+                <Check aria-hidden className="size-5" /> {person.done ? t.notDone : t.markDone}
+              </button>
             </section>
           )}
         </div>

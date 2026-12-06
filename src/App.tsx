@@ -42,9 +42,9 @@ import {
 } from "@/components/sheets";
 import {
   BagDoodle,
-  BoxDoodle,
   BulbDoodle,
   ChartDoodle,
+  GiftDoodle,
   HomeDoodle,
   RoughFilters,
   SnowDoodle,
@@ -52,7 +52,6 @@ import {
   Sparkle,
   Squiggle,
   TreeDoodle,
-  TruckDoodle,
 } from "@/components/naive";
 import { load, loadPhotos, save, totals, type Gift, type Person } from "@/lib/gifts";
 
@@ -157,21 +156,14 @@ function Screen() {
 
   const gifts = people.flatMap((p) => p.gifts);
   const { received, count } = totals(gifts);
-  const missing = people.filter((p) => !p.gifts.length);
-  // Same order as the person page: who still needs buying for, then who only waits, then who is done.
+  // who still needs buying for, then who is done: done only when marked by hand, never from the gift steps
+  const open = people.filter((p) => !p.done);
   const groups = {
-    empty: missing,
-    needs: people.filter((p) => p.gifts.some((g) => g.step === "idea")),
-    waiting: people.filter(
-      (p) =>
-        p.gifts.length &&
-        !p.gifts.some((g) => g.step === "idea") &&
-        p.gifts.some((g) => g.step === "bought"),
-    ),
-    done: people.filter(
-      (p) => p.gifts.length && p.gifts.every((g) => g.step === "received"),
-    ),
+    empty: open.filter((p) => !p.gifts.length),
+    needs: open.filter((p) => p.gifts.length),
+    done: people.filter((p) => p.done),
   };
+  const withIdeas = open.filter((p) => p.gifts.some((g) => g.step === "idea")).length;
   const rowMotion = {
     initial: { opacity: 0, y: 8 },
     animate: { opacity: 1, y: 0, transition: { ...move, opacity: fade } },
@@ -186,6 +178,9 @@ function Screen() {
         p.id === personId ? { ...p, gifts: change(p.gifts) } : p,
       ),
     );
+
+  const toggleDone = (person: Person) =>
+    setPeople((all) => all.map((p) => (p.id === person.id ? { ...p, done: !p.done } : p)));
 
   const openGift = (person: Person, gift?: Gift) =>
     setGiftSheet((s) => ({
@@ -332,6 +327,7 @@ function Screen() {
                     <PersonMenu
                       person={current}
                       onRename={() => openPerson(current)}
+                      onToggleDone={() => toggleDone(current)}
                       onRemove={() => {
                         setRemoving(current);
                         setRemoveOpen(true);
@@ -344,6 +340,7 @@ function Screen() {
                   <PersonPage
                     person={current}
                     onAddGift={() => openGift(current)}
+                    onToggleDone={() => toggleDone(current)}
                     onEditGift={(gift) => openGift(current, gift)}
                     onStep={(giftId, step) =>
                       editGifts(current.id, (gifts) =>
@@ -378,7 +375,7 @@ function Screen() {
                                 <span className="sr-only">{toBuy}</span>
                               </>
                             }
-                            people={groups.needs.length}
+                            people={withIdeas}
                             idea={toBuy}
                             bought={count - toBuy - received}
                             received={received}
@@ -399,7 +396,7 @@ function Screen() {
                     <div className={wrap}>
                       <div className="mx-auto max-w-[1328px]">
                         <LayoutGroup>
-                          {/* No ideas at all needs me most, then people with ideas still to buy. */}
+                          {/* No ideas at all needs me most, then everyone still to buy for, then who is marked done. */}
                           {LOUD.filter(
                             ({ key }) => key === "needs" || groups[key].length,
                           ).map(({ key, title, icon: Icon }, i) => (
@@ -461,6 +458,7 @@ function Screen() {
                                               ? () => openGift(person)
                                               : undefined
                                           }
+                                          done={key === "done"}
                                         />
                                       </motion.li>
                                     ))}
@@ -476,52 +474,6 @@ function Screen() {
                               )}
                             </section>
                           ))}
-                          {QUIET.map(({ key, title, icon: Icon }) =>
-                            groups[key].length ? (
-                              <section
-                                key={key}
-                                aria-labelledby={key}
-                                className="mt-10"
-                              >
-                                <h3
-                                  id={key}
-                                  className="display flex items-center gap-2 text-2xl leading-none text-muted-foreground"
-                                >
-                                  <Icon
-                                    aria-hidden
-                                    className="rough-sm size-6"
-                                    strokeWidth={2.5}
-                                  />
-                                  {t[title]}{" "}
-                                  <span className="tabular-nums">
-                                    {groups[key].length}
-                                  </span>
-                                </h3>
-                                <ul
-                                  className={`mt-4 grid gap-3 md:gap-4 ${PEOPLE_GRID}`}
-                                >
-                                  <AnimatePresence
-                                    mode="popLayout"
-                                    initial={false}
-                                  >
-                                    {groups[key].map((person) => (
-                                      <motion.li
-                                        key={person.id}
-                                        layoutId={`person-${person.id}`}
-                                        {...rowMotion}
-                                      >
-                                        <PersonCard
-                                          person={person}
-                                          onOpen={() => openPage(person.id)}
-                                          quiet
-                                        />
-                                      </motion.li>
-                                    ))}
-                                  </AnimatePresence>
-                                </ul>
-                              </section>
-                            ) : null,
-                          )}
                         </LayoutGroup>
                       </div>
                     </div>
@@ -700,10 +652,7 @@ function Screen() {
 const LOUD = [
   { key: "empty", title: "needsIdea", icon: BulbDoodle },
   { key: "needs", title: "stillToBuyFor", icon: BagDoodle },
-] as const;
-const QUIET = [
-  { key: "waiting", title: "boughtOnTheWay", icon: TruckDoodle },
-  { key: "done", title: "allHome", icon: BoxDoodle },
+  { key: "done", title: "allDone", icon: GiftDoodle },
 ] as const;
 
 type Nav = { dir: number; shift: number };

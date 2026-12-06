@@ -117,12 +117,20 @@ export function PhotoCrop({
         ref={frame}
         className="relative mx-auto aspect-square w-full max-w-72 touch-none overflow-hidden rounded-[36px] bg-canvas select-none"
         onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
+          // a first finger starts afresh: a lift we never heard (iOS can drop one after a pinch) would leave a ghost
+          // pointer behind, and every later one-finger drag would read as a pinch and zoom instead of moving
+          if (e.isPrimary) pointers.current.clear();
           pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {
+            // the pointer is already gone; the move handlers still see it while it is over the frame
+          }
         }}
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}
+        onLostPointerCapture={onUp}
         onWheel={(e) => zoomTo(zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08))}
       >
         <img

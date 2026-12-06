@@ -30,7 +30,8 @@ export const stepWord = (t: Dict, step: Step, craft?: boolean) =>
   craft && step === 'bought' ? t.stepCrafted : { idea: t.stepIdea, bought: t.stepBought, received: t.stepReceived }[step]
 
 /** face: the drawn face picked for someone without a photo; unset, it comes from the id */
-export type Person = { id: string; name: string; photo?: string; face?: number; gifts: Gift[] }
+// done is set by hand: a cheap first gift bought must not mark someone as sorted
+export type Person = { id: string; name: string; photo?: string; face?: number; gifts: Gift[]; done?: boolean }
 
 const KEY = 'christmas-list:v1'
 
