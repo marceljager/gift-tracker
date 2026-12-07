@@ -1,629 +1,198 @@
-# Halftone — industrial optimism
+# Halftone: printed poster, drawn by hand
 
 ## Overview
 
-A light, emphatic technology style with warm gray space, heavy compact grotesk headlines and flashes of hot raspberry and electric violet. Rounded modular panels and dotted printing textures make complex infrastructure feel tangible and approachable. Black-and-cream isometric machinery supplies the visual storytelling, with sparse text and oversized proof points suited to ambitious platform and product launches.
+A light, emphatic app style: heavy compact headlines, a flat canvas, rounded cream panels, and colour in concentrated blocks (a violet card, a raspberry action). Hand-drawn doodles with a slight wobble supply the warmth and the season. It is a phone app first: one column, thumb-sized controls, a floating tab bar, and screens that push sideways like native ones.
 
 ### Essentials
 
-- Headlines have the weight of stamped signage: compact ultrabold display lettering, normal tracking, 80px/1.1 section titles and 189px/0.94 manifesto statements, paired with DM Sans at weight 500.
-- The opening is a shaped poster rather than a centered text stack: a 1328×765px graphic stage inside 56px desktop gutters, with headline space cut out at upper left and a 539×187px support-and-action pocket at lower right.
-- Controls are capsule-like and tactile without shadows: raspberry actions use 800px radii, 48px height and 12px 24px padding; larger opening actions are 56px high with a dotted-outline companion.
-- Color arrives in concentrated blocks, not a page-wide wash: warm gray #e2e2df remains the default canvas, cream panels carry most copy, and #ff385c and #524ae9 fill selected proof, illustration and conversion panels.
-- Printed dots tie the page together: include a high-contrast raspberry/violet halftone opening and a low-contrast gray dot field behind a later chapter and the ending. Generate variable-radius SVG dots when bespoke media is unavailable.
-- Modules almost touch: 40px rounded cards with 16px gaps form linked rows, using small same-color bridges across the middle of selected seams. Proof uses 64px numerals near the bottom of raspberry panels; the closing uses a black statement card beside raspberry social discs and a cream utility card.
+- Headlines are compact ultrabold display (Barlow Condensed 800) with normal tracking; everything else is DM Sans at 500.
+- The canvas stays flat. Text sits on cream panels or straight on the canvas. Colour comes in blocks: the violet Still To Buy and Sorted cards, raspberry actions.
+- Actions are full capsules. The primary one is filled in the action colour and grows and glows on hover (`pop`); the secondary one is a dotted outline.
+- Every icon and illustration is a hand-drawn doodle, wobbled by one SVG filter (`rough`). No icon font, no photos except the user's own.
+- Every corner is a squircle, and nested corners stay concentric.
+- Motion is a requirement: screens slide, rows glide between groups, numbers roll. All of it stops under reduced motion.
 
-## Colors
+## Themes and colours
 
-### Brand
+Three themes, picked in Settings and set as `data-theme` on `<html>`. Components use only the tokens below (`bg-panel`, `text-ink`, …). The theme decides their values. `--color-orange` is the action colour in every theme, whatever its hue.
 
-| Name | Value | Token | Roles | Use |
+| Token | Berry (`:root`) | Night | Christmas (default) | Role |
 | --- | --- | --- | --- | --- |
-| Raspberry | `#ff385c` | `--color-orange` | action, surface, accent | Primary capsules, proof panels, social circles and illustration backdrops. |
+| `ink` | `#070607` | `#ecebe7` | `#161a17` | Text, lines, inverted fills |
+| `canvas` | `#e2e2df` | `#121113` | `#ffffff` | Page ground; also `theme-color` for the browser chrome |
+| `panel` | `#f7f6f3` | `#1f1d21` | `#ffffff` | Cards, drawers, menus |
+| `paper` | `#f7f6f2` | `#121113` | `#ffffff` | Text on colour blocks |
+| `orange` | `#ff385c` raspberry | `#ff385c` | `#226f54` holly | Actions, the +, badges, today's advent day |
+| `violet` | `#524ae9` | `#524ae9` | `#da2c38` red | The hero colour blocks, focus ring |
+| `gold` | `#ff385c` | `#ff385c` | `#87c38f` mint | Accents in drawings |
+| `highlight` | = orange | = orange | `#da2c38` | Warm accent in doodles and the welcome line |
+| `past` | ink at 80% | ink at 80% | `#164a38` | Passed days on the advent strip |
+| `muted-foreground` | `#55524f` | `#a19d98` | `#5b5f59` | Secondary text |
+| `destructive` | `#c23a00` | `#ff7a4d` | `#a3161f` | Errors |
 
-The token keeps its old name, `--color-orange` (`bg-orange`, `text-orange` in code); in the Berry theme it holds raspberry. Other themes swap the value: Christmas uses holly green `#226f54`.
-
-### Accent
-
-| Name | Value | Token | Roles | Use |
-| --- | --- | --- | --- | --- |
-| Electric violet | `#524ae9` | `--color-violet` | surface, accent | Large supporting story and conversion panels; second color in opening halftone. |
-
-### Neutral
-
-| Name | Value | Token | Roles | Use |
-| --- | --- | --- | --- | --- |
-| Near-black ink | `#070607` | `--color-ink` | text, surface, border | Headlines, paragraph text, dotted rules and closing statement panel. |
-| Warm gray canvas | `#e2e2df` | `--color-canvas` | background, text | Default page ground; reversed campaign lettering. |
-| Pale navigation wash | `#e7e6e3` | `--color-nav-wash` | surface | Visible result of rgba(247,246,243,0.224) over the gray canvas; navigation grows visually cream as it condenses. |
-| Warm white | `#f7f6f2` | `--color-paper` | text, surface | Reverse text, proof logos and secondary tiles. |
-| Cream panel | `#f7f6f3` | `--color-panel` | surface | Large editorial panels and utility cards. |
-| White dotted rule | `#ffffff` | `--color-white-rule` | border | Dotted input outline on violet. |
-
-### Page-type variants
-
-| Only for | Name | Value | Token | Roles | Use |
-| --- | --- | --- | --- | --- | --- |
-| product detail openings | Lemon marker | `#f2ef89` | `--color-label-lemon` | surface | Small product identification chip. |
-| launch campaigns | Soft lemon | `#f5f28e` | `--color-lemon` | surface | Middle panel in a campaign utility trio. |
-| product detail and technical reference sections | Technical charcoal | `#151317` | `--color-charcoal` | surface, text | Dark product action and technical reference panels. |
+- **Night** swaps the light and dark roles, so `bg-ink text-paper` still inverts. Colour blocks (`bg-orange`, `bg-violet`) and anything marked `.keep-tone` keep Berry's dark-ink / light-paper pair. Ink lines are drawn at 38% (dotted, `border-ink`) or 22% (`border-ink/40`) so they don't glare.
+- **Christmas** puts white cards on a white canvas, so `.card-edge` gives them a 1.5px dashed edge in `--line` (ink at 22%). Every dotted or ink border takes that same light grey. Seasonal drawings switch too: a tree instead of a potted plant, a snowflake instead of a heart, and a light snowfall behind everything.
+- Fixed colours outside the tokens: the theme swatches in Settings and the six festive colours of the presents around a done person.
+- Selection is the action colour with paper text; the caret is the action colour.
 
 ## Typography
 
-- **PP Neue Corp Compact** — Headlines, card titles and large numbers. Dense compact grotesk with blunt, ultrabold forms and tightly fitted counters. OpenType features: "ss06", "ss10". If unavailable, use **Barlow Condensed**. Use 800–900; tune width to retain the dense block silhouette. Font stack: "PP Neue Corp Compact", "Barlow Condensed", sans-serif.
-- **DM Sans** — Body, navigation, labels and actions. Rounded geometric sans, medium weight and open line spacing. Font stack: "DM Sans", sans-serif.
+- **Display**: `font-display` = "PP Neue Corp Compact", falling back to **Barlow Condensed 800** (self-hosted via Fontsource, the face that actually renders). Features `ss06`, `ss10`; normal tracking; balanced wrapping. Apply with the `display` utility plus a size.
+- **Body**: **DM Sans Variable** at 500, line height 1.55.
 
-| Recipe | Font | Weight | Size | Line height | Tracking | Use |
-| --- | --- | --- | --- | --- | --- | --- |
-| manifesto | PP Neue Corp Compact | 800 | 189px | 0.94 | normal, features "ss06", "ss10" | Rare, full-width two-line declaration between modular chapters. |
-| section-heading | PP Neue Corp Compact | 800 | 80px | 1.1 | normal, features "ss06", "ss10" | Centered one- or two-line section introductions. |
-| proof-number | PP Neue Corp Compact | 800 | 64px | 1 | normal | Raspberry proof cards. |
-| community-number | PP Neue Corp Compact | 800 | 56px | 1 | normal, features "ss06" | Cream audience proof cards. |
-| card-heading | PP Neue Corp Compact | 800 | 48px | 1 | normal, features "ss06", "ss10" | Feature and conversion panel titles. |
-| compact-heading | PP Neue Corp Compact | 800 | 40px | 1 | normal, features "ss06", "ss10" | Compact feature panels and closing statement. |
-| tab-heading | PP Neue Corp Compact | 800 | 32px | 1 | 0.02em, features "ss06", "ss10" | Collapsed category rows and short outcome labels. |
-| story-copy | DM Sans | 500 | 30px | 1.5 | normal | Extended narrative within a violet panel. |
-| body-lead | DM Sans | 500 | 18px | 1.5 | normal | Opening support line, proof labels and explanatory feature copy. |
-| body | DM Sans | 500 | 16px | 1.55 | normal | Default support text and navigation. |
-| button | DM Sans | 500 | 16px | 1.25 | normal | Standard action labels. |
+| Utility / class | Size | Line height | Use |
+| --- | --- | --- | --- |
+| `display section-heading` | clamp(2.5rem → 5rem) | 1.1 | Tab page titles (Stats, Shopping, Settings) |
+| `display status-type` | clamp(2.25rem → 3.75rem) | 0.94 | The name in a person's hero |
+| `display compact-heading` | clamp(2rem → 2.5rem) | 1 | Section headings (Needs An Idea, Ideas To Buy, Sorted) |
+| `display stat-number` | clamp(2rem → 3rem) | 1 | Stat figures |
+| `display text-[5.5rem]` / `md:text-[7rem]` | 88 / 112px | 1 | Gifts-left number on the Still To Buy card |
+| `display text-[3rem]` | 48px | 1 | Days on the countdown |
+| `display text-[2rem]` | 32px | 0.95 | Questions in the add flows, dialog titles |
+| `display text-[1.5rem]` | 24px | 1 | Names on list tiles |
+| `body-lead` | 18px | 1.5 | Lead lines in empty states |
+| body | 16px | 1.55 | Everything else; `text-sm` for secondary lines |
 
-### Page-type variants
-
-| Only for | Recipe | Font | Weight | Size | Line height | Tracking | Use |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| launch campaigns | campaign-symbol | PP Neue Corp Compact | 800 | 300px | 0.94 | normal, features "ss06", "ss10" | Single monumental identifier between announcement lines. |
-| launch campaigns | campaign-heading | PP Neue Corp Compact | 800 | 120px | 0.94 | normal, features "ss06", "ss10" | Flanking announcement lines and launch manifesto. |
-| product detail openings | product-title | PP Neue Corp Compact | 800 | 70px | 0.94 | normal, features "ss06", "ss10" | Headline inside a split product opening. |
-| product detail benefit grids | feature-label | PP Neue Corp Compact | 800 | 27px | 1 | 0.02em | Three-column compact benefit cards. |
-| product detail benefit grids | small-body | DM Sans | 500 | 14px | 1.5 | normal | Supporting descriptions in compact benefit cards. |
-
-**Notes:**
-
-- Ultrabold is the visual cut of the display family, not a regular-weight sans. Keep body text at 500 so it remains composed beside the heavy headings.
-- Most display tracking stays normal; the short 32px and 27px labels alone add 0.02em. Display leading is 0.94 for very large declarations, 1 for panel titles and 1.1 for centered section headings.
-- Opening poster lettering uses the same compact ultrabold silhouette at about 96px on desktop; use 6.67vw as a reconstruction guide and fit the line breaks to the shaped opening. This is artwork-scale lettering rather than a new default section size.
+- Headings `h1`–`h4` and drawer titles use `text-wrap: balance`, so a long Czech title never leaves one word alone.
+- Numbers that change use `tabular-nums`. A big number and its one-line label are both trimmed to the cap height (`text-box: trim-both cap alphabetic`), so the label sits on the number's baseline.
+- Section headings carry a doodle icon at 0.8em before the word and a hand-drawn `Squiggle` underline on list groups.
 
 ## Layout
 
-**Density:** Airy between chapters, tightly joined inside modular groups; long gray breathing spaces separate dense bursts of cards.
+### Containers
 
-### Spacing
+- Page column (`wrap` in `App.tsx`): full width up to 1440px, 16px side padding on a phone (or the safe-area inset if larger), 56px from `md`. Content inside is capped at 1328px.
+- Pages start under the status bar: top padding is `max(0.75rem, safe-area-inset-top)`, plus 1.5rem on tab pages. The bottom keeps `6rem + safe-area-inset-bottom` clear for the tab bar.
+- Gaps: 12px between cards on a phone, 16px from `md`. Sections on the list are 40px apart.
 
-**Spacing system:**
+### Per device
 
-- **horizontal grid** 8px, horizontal — Explains most desktop insets and card gaps; preserve special 10px and 15.4px joins rather than rounding them.
+- **Phone**: one column. People tiles two per row. The Still To Buy card and countdown stack. The person page's ideas panel sits above the Sorted card.
+- **Tablet (`md`, 768px)**: people tiles four per row. The overview is a three-column grid. Ideas and Sorted sit side by side. Shopping's deliveries move beside the to-buy list.
+- **Desktop (`lg`)**: people tiles six per row. Otherwise the same as tablet: it is the phone layout given more width, not a different app.
+- **iPhone Duo, run from the home screen** (`duo`, `duo-open`, `duo-closed` variants: standalone, 600–760pt tall, 867–951pt or 380–466pt wide): the tab bar stands upright in the bottom-right corner under the status column, 16pt from the edge. Content keeps 96px clear on the right, and the person hero's controls stay clear of the column.
 
-| Value | Use |
-| --- | --- |
-| 8px | Small icon and text relationships. |
-| 16px | Default panel-to-panel gap. |
-| 20px | Compact panel title-to-copy separation. |
-| 24px | Closing title-to-action separation. |
-| 32px | Heading-to-secondary-action gap; compact card padding. |
-| 40px | Default card padding. |
-| 48px | Large story and product opening panel padding. |
-| 56px | Desktop side gutters and footer perimeter. |
-| 64px | Inner conversion panel insets and grouped content spacing. |
-| 80px | Section title to modular content. |
-| 160px | Late chapter top padding and feature chapter bottom padding. |
-| 168px | Proof chapter top padding. |
-| 200px | Major capability chapter top padding and proof chapter bottom padding. |
+## Corners
 
-### Containers and grids
+- Every corner is a squircle (`corner-shape: squircle`, set globally). `rounded-full` stays a true circle except on buttons, links and labels. Browsers without `corner-shape` fall back to plain rounding.
+- Radii in use: capsules 800px; the tab bar, menus and the collapsed hero pill 32px; large panels 32px on a phone, 40px from `md`; drawers 40px at the top; the Still To Buy card and countdown 28px; list tiles and the money strip 24px; avatar thumbnails 14–20px; advent days 4px.
+- Nested corners are concentric: outer = inner + padding. A menu with 8px padding around 24px items is 32px.
 
-- **main container**: max width 1900px · side padding 56px. Centered page content; 1328px usable width at a 1440px viewport.
-- **proof strip**: max width 1166px · 4 columns · gap 15.4px. Four equal raspberry proof panels with a cream logo strip beneath.
-- **conversion column**: max width 938px · gap 16px. Narrower centered audience, outcome and signup group within the wide page.
-- **feature pair**: 2 columns · gap 16px. Asymmetric text and illustration panels; reverse the wider side on the next row.
-- **benefit grid** (only for product detail benefit grids): 3 columns · gap 16px. Three equal compact cards for product benefits.
+## Surfaces
 
-## Corner radius
-
-| Only for | Element | Radius |
+| Surface | Look | Used for |
 | --- | --- | --- |
-|  | major panels | 40px |
-|  | compact benefit cards | 32px |
-|  | icon badges | 16px |
-|  | actions | 800px |
-|  | signup input | 100px |
-| launch campaigns | launch utility cards | 24px |
+| Canvas | Flat `canvas`, no texture | Page ground; empty states and the Welcome screen sit straight on it |
+| Cream panel | `bg-panel card-edge`, no shadow | Countdown, money strip, ideas panel, settings sections, people tiles without a photo |
+| Violet block | `bg-violet text-paper`, a large doodle floating behind the content | Still To Buy card, the Sorted card, All Home |
+| Glass | `bg-panel/60`, `backdrop-blur-xl`, a tight shadow, a 1px ink/10 ring | The tab bar, the collapsed person hero |
+| Drawer | `bg-panel`, 40px top corners, inset 8px from the sides, max 576px wide, up to 95dvh | Every add/edit flow |
+| Menu | `bg-panel`, 32px, 8px padding, soft 40px shadow | The person menu, step menus |
 
-Nested corners stay concentric: an inner element's radius is the outer radius minus the gap between them (outer = inner + padding + border). A 24px tile with its button 10px in gives the button 14px; a popover with 8px padding around 24px items is 32px.
-
-## Surfaces and depth
-
-### Surfaces
-
-#### Canvas · level 0
-
-**Use:** Default page ground.
-
-**CSS:** `background: #e2e2df; color: #070607`
-
-**Observed:** Flat matte gray, with no elevated shadow hierarchy.
-
-**Transfer:** Separate chapters with space rather than bands of unrelated neutrals.
-
-#### Cream panel · level 1
-
-**Use:** Text, benefit and utility groups.
-
-**CSS:** `background: #f7f6f3; border-radius: 40px; box-shadow: none`
-
-**Observed:** Large soft corners carry the hierarchy; outlines are generally absent.
-
-**Transfer:** Keep text panels cream when the adjacent illustration is saturated.
-
-#### Raspberry proof · level 1
-
-**Use:** Quantified proof and graphic stages.
-
-**CSS:** `background: #ff385c; color: #f7f6f2; border-radius: 40px`
-
-**Observed:** Solid fill with reversed type, visually joined into rows.
-
-**Transfer:** Put a short label above a large bottom-weighted value.
-
-#### Violet story · level 1
-
-**Use:** Explanatory story and conversion emphasis.
-
-**CSS:** `background: #524ae9; color: #f7f6f2; border-radius: 40px`
-
-**Observed:** An uninterrupted color plane, not a glowing or glossy material.
-
-**Transfer:** Use one large colored story panel instead of tinting every feature.
-
-#### Black closing panel · level 1
-
-**Use:** Final brand promise and conversion.
-
-**CSS:** `background: #070607; color: #f7f6f2; border-radius: 40px; padding: 40px`
-
-**Observed:** Anchors the left half of the closing assembly.
-
-**Transfer:** Keep its statement brief enough for two or three compact lines.
-
-#### Technical dark panel · level 1
-
-**Only for:** technical reference sections
-
-**Use:** Reference identifiers and verification actions.
-
-**CSS:** `background: #151317; color: #e2e2df; border-radius: 32px`
-
-**Observed:** One large 1328×900px rounded field contains an illustration on one side and two reference groups on the other.
-
-**Transfer:** Use for specifications or verifiable technical identifiers, not as the default page theme.
+Only floating things have shadows: the tab bar, menus, the collapsed hero and the hover glow of `pop`.
 
 ## Components
 
-### Floating navigation
+### Tab bar
 
-**Use:** Persistent global navigation.
+A floating glass capsule 10px in from the screen edges (max 384px wide, centred, above the home-indicator safe area). Five 48px-tall slots: Home, Stats, the raspberry +, Shopping, Settings. Each icon is 24px. The current one gets an ink/10 fill, the others ink at 55%. Shopping carries a small action-colour count badge. On a person page the bar slides down out of view; the hero's back button leads home. On the Duo it turns vertical.
 
-**CSS:** `display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 24px; background: rgba(247, 246, 243, 0.224); border-radius: 800px; height: 64px`
+### Buttons
 
-**Text style:** `body` — DM Sans 500 · 16px/1.55
+- **Primary**: `capsule pop bg-orange text-paper`, 48px tall (56px for the flow actions), DM Sans 500, a doodle icon before the label.
+- **Secondary**: `capsule dotted`, a 1.5px dotted outline in the text colour, a canvas fill on hover.
+- **Selected option** (settings, language): `bg-ink text-paper` capsule; unselected options are dotted.
+- **The +** (`PlusButton`): a raspberry rounded square with a doodle plus, the same `pop` hover; 48px in the tab bar, 44px on tiles.
+- **Icon buttons**: 44px circles, an ink/8 hover, always with an `aria-label`.
 
-**Observed:** At the top it spans most of the width with full wordmark, text links, social glyphs and a primary action. On scroll it contracts into a centered cream capsule with a small brand symbol. Dotted vertical dividers separate groups.
+### Person tile (list)
 
-**Transfer:** Keep the compact capsule legible above both plain and dotted chapters.
+A square picture (the photo, or the drawn face centred on a cream panel) with 24px corners; the photo zooms 3% on hover. Under it: the name in 24px display, then the gift and idea counts with small doodle icons. Needs An Idea tiles carry a 44px + in the top-right corner. Done tiles get up to six bobbing presents in festive colours peeking over the picture's edges, plus a twinkling sparkle.
 
-### Primary button
+### Person hero
 
-**Use:** Default conversion action.
+The tile grown to full width from the very top of the screen: square on a phone (up to 30rem), 24rem tall from `md`. The name sits centred near the bottom in `status-type`. A photo gets a dark fade at the top and bottom for legibility; a drawn face sits on the canvas. On scroll the whole hero shrinks into a 56px glass pill holding back, the name (scaled to 24px) and the menu. The photo fades and zooms 15%; a drawn face blurs up to 18px; text switches to ink once the photo has faded. Without a photo, a camera button on the name's line opens Edit and fades out on scroll.
 
-**CSS:** `display: flex; align-items: center; justify-content: center; background: #ff385c; color: #f7f6f2; border-radius: 800px; padding: 12px 24px; height: 48px`
+### Ideas panel and gift tags
 
-**Text style:** `button` — DM Sans 500 · 16px/1.25
+A cream panel headed Ideas To Buy, with a 48px + on the right. Inside, the ideas are tags in a grid: two per row on a phone, more as the panel widens (a container query). Each tag shows the name large, then only the details that exist (price, place or link host, note), and a Bought it / Made it capsule at the foot. A dotted rule separates the heading from the tags.
 
-**Observed:** Short centered label without an arrow. The opening version grows to 56px high and sits beside a dotted-outline secondary action.
+### Sorted card
 
-**Transfer:** Use a brief verb phrase; leave arrows for explicit navigation controls.
+The violet block beside or under the ideas: Sorted (or All Home), a done/total count, one 12px pip per gift (solid = home, half = on the way, ring = idea), the bought and received gifts in two small-caps sub-lists, each with a step tracker, and a full-width 56px Mark as done capsule at the foot. With everything home a large present drops in behind the content.
 
-### Plain navigation link
+### Step controls
 
-**Use:** Header and footer destinations.
+- **Bought it** capsule: on every idea, 44px, filled in the action colour, with a bag (or scissors for handmade) icon.
+- **Mini tracker**: three dots on a line, filled up to the gift's step; the last is a 24px check circle once home. The whole tracker is one 44px button that opens a menu of all three steps, the current one filled in the action colour.
+- **Step picker** (gift form): three 44px circles on a dotted line with the word under each. The current step is filled in the action colour, passed steps in ink, and steps ahead are dotted.
+- Step icons: idea = bulb, bought = truck (scissors when handmade), received = box.
 
-**CSS:** `color: #070607; text-decoration: none`
+### Still To Buy card and countdown
 
-**Text style:** `body` — DM Sans 500 · 16px/1.55
+- **Still To Buy**: the violet block on the home screen. A bag icon and label, the ideas-left number huge with "gifts for N recipients" beside it, then a 10px segmented bar (paper at 100 / 45 / 15% for home / on the way / to buy), each count written under its own segment. A present floats behind.
+- **Countdown**: a cream card with the days in 48px display, "days until 24 December", a swaying tree, and a 24-cell advent strip: passed days filled in `past`, today in the action colour with a beating glow, the rest ink/12.
 
-**Observed:** Unboxed medium sans text. Active product navigation uses a short raspberry underline.
+### Money strip
 
-**States:** Declared: hover color #000; background-color initial; text-decoration-line none.
+A quiet cream strip: piggy-bank icon, "N Kč spent", "N Kč to go of N Kč" muted on the right (wrapping under on a phone), and a 6px ink/45 meter of spent against planned. Shown only with prices on and something priced.
 
-**Transfer:** Keep this visually quieter than filled actions.
+### Shopping rows
 
-### Proof card
+Dense rows split by dotted rules, grouped under small icon-and-count headers (a pin per shop, a globe for Online, a bag for Anywhere, scissors for Still to make). Each row: a tick box, the gift, who it is for and the price, and a link button when there is one. Ticking unfolds two thumb-sized answers under the line, Bought here and Ordered. Delivery rows add a foldable parcel note and a home button.
 
-**Use:** Four-part quantitative proof row.
+### Sheets and flows
 
-**CSS:** `background: #ff385c; color: #f7f6f2; border-radius: 40px; padding: 40px; display: flex; flex-direction: column; gap: 80px`
+Bottom drawers. Adding is a wizard: a back arrow on top, one question per screen in 32px display, a large doodle beside the question, and step dots below (current ink, passed ink/40, ahead ink/15). The drawer's height animates between screens. It ends on a celebration screen (the doodle or face with sparkles, a dotted "another" capsule and a primary Done). Inputs are tall dotted capsules; the edit form's gift name field is 64px with 20px text. Scrollable drawer content fades at the edge that still has more (`scroll-fade`).
 
-**Text style:** `proof-number` — PP Neue Corp Compact 800 · 64px/1
+### Empty states
 
-**Observed:** An 18px label sits above a large number. Each desktop card is 280×251px. Same-color narrow necks connect the row through the middle while gray slots remain above and below.
+A 64px doodle, a medium-weight title and a muted line, centred in the space between the title and the tab bar. The Welcome screen does the same at full scale: a floating present, the days left in the highlight colour, the question in display, one primary action and a small language switch.
 
-**Transfer:** Use only substantiated metrics; pair the row with a monochrome logo strip.
+### Remove dialog
 
-### Feature text card
+A centred alert on a cream panel with 32px corners: display title, the number of gifts that go too, a dotted Keep and a filled ink Remove.
 
-**Use:** Text half of an alternating illustration pair.
+## Drawings and icons
 
-**CSS:** `background: #f7f6f3; border-radius: 40px; padding: 40px; display: flex; flex-direction: column; justify-content: space-between`
+- Every icon and drawing lives in `src/components/naive.tsx`: stroked paths with a slightly misregistered flat fill. `RoughFilters` is mounted once, and `rough` (big drawings) and `rough-sm` (icons) borrow its wobble.
+- Icons are drawn on a 24px grid at a 1.75 stroke and shown at 16–24px. Large drawings are 64–160px and often tilted (−6° or 12°).
+- Drawn faces: several hair styles, a beanie and pets (two dogs, two cats). Picked from the recipient's id until one is chosen.
+- Doodles on colour blocks draw in `paper`; a present on violet takes the action colour as its highlight.
 
-**Text style:** `compact-heading` — PP Neue Corp Compact 800 · 40px/1
+## Motion
 
-**Observed:** Small black icon badge at the top; title, body and a text action form a lower cluster. A 544×589px text panel faces a wider illustration panel. Product detail variants use 48px titles.
-
-**Transfer:** Keep the empty middle as deliberate separation between symbol and explanation.
-
-### Category selector
-
-**Use:** A selectable use-case narrative.
-
-**CSS:** `border-radius: 40px; padding: 40px; display: flex; flex-direction: column; justify-content: center`
-
-**Text style:** `tab-heading` — PP Neue Corp Compact 800 · 32px/1 · tracking 0.02em
-
-**Observed:** Collapsed options are shallow dotted-outline capsules. The active option opens into a cream card with a black icon badge, 48px title and short support text. A larger Violet story panel sits alongside.
-
-**Transfer:** Use categories to reveal substantial narrative, not a row of small pills with no content.
-
-### Newsletter panel
-
-**Use:** Audience conversion within the dotted chapter.
-
-**CSS:** `background: #524ae9; color: #f7f6f2; border-radius: 40px; padding: 88px 64px 64px; display: flex; flex-direction: column; align-items: center; gap: 80px; max-width: 938px`
-
-**Text style:** `card-heading` — PP Neue Corp Compact 800 · 48px/1
-
-**Observed:** Centered title constrained to 584px, then a single long capsule input.
-
-**Transfer:** Place beneath a joined proof row or another compact credibility group.
-
-### Dotted signup input
-
-**Use:** Single email entry in the Newsletter panel.
-
-**CSS:** `border: 1.5px dotted #ffffff; border-radius: 100px; padding: 24px 64px 24px 32px; height: 80px; background: transparent`
-
-**Observed:** One uninterrupted 810px-wide field at desktop, with space reserved at the right for submission.
-
-**Transfer:** Retain the dotted outline rather than adding a filled white field.
-
-### Carousel control
-
-**Use:** Paired previous and next controls for editorial content.
-
-**CSS:** `display: flex; align-items: center; justify-content: center; gap: 16px; border: 1.5px dotted #070607; border-radius: 800px; padding: 0px 4px; width: 107px; height: 56px`
-
-**Observed:** Two 40px arrow buttons share one capsule, divided by a dotted vertical seam. The control aligns with the right edge opposite the section title.
-
-**Transfer:** Use for a horizontally clipped card rail; provide accessible button labels.
-
-### Closing statement card
-
-**Use:** Last conversion prompt.
-
-**CSS:** `background: #070607; color: #f7f6f2; border-radius: 40px; padding: 40px; display: flex; flex-direction: column; justify-content: space-between`
-
-**Text style:** `compact-heading` — PP Neue Corp Compact 800 · 40px/1
-
-**Observed:** Raspberry wordmark at top, compact reversed promise below it, then an raspberry Primary button. Beside it sits a row of seven raspberry social circles above a cream utility card with dotted divider.
-
-**Transfer:** Preserve the two-part closing assembly even when there are fewer social destinations.
-
-### Product marker
-
-**Only for:** product detail openings
-
-**Use:** Identify the product before the promise.
-
-**CSS:** `background: #f2ef89; color: #070607; padding: 7px 14px; border-radius: 24px`
-
-**Text style:** `button` — DM Sans 500 · 16px/1.25
-
-**Observed:** A small lemon chip sits above the headline in the cream opening panel.
-
-**Transfer:** Use a short category or product descriptor.
-
-## Imagery and graphics
-
-### Chromatic halftone poster
-
-**Use:** Signature opening stage.
-
-**Observed:** Raspberry and violet circles form billowing, variable-density waves across nearly the entire hero. The image has no perspective frame or photographic subject; its outline makes room for the upper-left headline and lower-right supporting copy.
-
-**Transfer:** Create an abstract field expressing the new product's energy; the minimum version is a carefully masked two-color SVG halftone, not a generic gradient.
-
-**Build:** Use a 1328×765 SVG viewBox with a violet ground and a regular grid of raspberry circles about 12px apart. Vary radii from nearly zero to 6px using broad overlapping sine-wave fields. Clip to a 40px-rounded outline; subtract a headline pocket at upper left and a 539×187 support pocket at lower right, rounding both inner turns. Put real accessible headline text above the graphic.
-
-### Gray halftone atmosphere
-
-**Use:** Signature background behind a later capability or audience chapter and the closing assembly.
-
-**Observed:** Large, soft gray dots vary in diameter like a printed wave. The pattern spans beyond the viewport and remains visible between cream cards and behind the footer without competing with black type.
-
-**Transfer:** Repeat the opening's print vocabulary in a low-contrast neutral register.
-
-**Build:** Generate an SVG grid at roughly 24px intervals with circles varying from 3px to 11px radius. Use rgba(7,6,7,0.06) on the gray canvas, modulating radius with a broad radial or wave envelope. Oversize the field to about twice the viewport width and fade its edges. These are reconstruction settings; match the soft printed appearance rather than exact dot positions.
-
-### Isometric black machinery
-
-**Use:** Capability illustrations and split product openings.
-
-**Observed:** Black modular towers, switches and rails are drawn in three-quarter isometric view with thin cream edge lines and small dotted glyphs. Forms extend beyond the rounded panel edges; raspberry and violet backdrops alternate. The artwork occupies roughly half or more of a feature pair.
-
-**Transfer:** Translate the product's mechanisms into connected physical objects: relays, workstations, blocks or conduits. A minimum version uses clean vector extruded boxes with cream outlines, strong black fill and one saturated backdrop.
-
-**Build:** Draw SVG cuboids on 30-degree isometric axes; use black faces, 1px cream edge strokes and sparse cream circles for controls. Join objects with parallel rails and clip oversized forms inside 40px-rounded raspberry or violet rectangles. Avoid realistic metallic reflections.
-
-### Monochrome proof marks
-
-**Use:** Partner strips and endorsement grids.
-
-**Observed:** Black logos centered on cream plates; strip cells have dotted vertical dividers, while later endorsement plates form a roomy four-column grid.
-
-**Transfer:** Normalize new marks optically rather than making every logo the same width.
-
-### Device preview collage
-
-**Only for:** product preview conversion sections
-
-**Use:** Large violet preview panel near the ending.
-
-**Observed:** A phone and tablet are angled and overlap, framed with hand-drawn black-and-cream device edges. Their light interface screens contrast against the violet ground and extend toward the card edges.
-
-**Transfer:** Show one authentic product screen in a flat device silhouette if a sophisticated collage is unavailable; preserve the black outline and saturated backing.
-
-### Outlined coin stacks
-
-**Only for:** launch campaigns
-
-**Use:** Flanking a centered long-form explanation.
-
-**Observed:** Cream discs with thick black outlines and black banded edges enter from both page sides. The central copy remains unobstructed.
-
-**Transfer:** Use a simple repeated physical metaphor related to the new launch, keeping it monochrome and pushed to the edges.
-
-### Icons
-
-**Observed:** Functional and social symbols are solid monochrome glyphs, generally 24px in navigation and 36–42px in cards. Feature symbols use a dot-matrix construction within black 72–83px rounded-square badges; social symbols reverse out of raspberry circles.
-
-**Transfer:** Choose filled glyphs for navigation and build simple dotted pictograms for major features. Do not mix a thin multicolor line-icon library into these badges.
-
-## Section recipes
-
-How recurring sections are built.
-
-### First screen: Shaped poster opening
-
-**Observed:** A fixed navigation zone occupies the first 112px. Beneath it a 1328×765px Chromatic halftone poster fills the desktop width between 56px gutters. Back to front: gray Canvas, rounded two-color dot field, gray cutout pockets, heavy two-line lettering at upper left, then lower-right support copy and paired actions. The headline occupies a little under half the width and uses artwork-scale lettering about 96px high. The main graphic bridges the remaining upper-right and lower-left areas. The lower-right 539×187px pocket has a 40px rounded inner corner and contains an 18px/1.5 support sentence and two 56px capsules, raspberry primary and dotted secondary. The full headline, main graphic, support and both actions are visible by 900px; proof begins below the first screen.
-
-**Transfer:** For a new landing page, fit a two-line promise into the upper-left pocket and generate the signature halftone field without needing a literal product object. Use section-heading as the baseline display recipe and enlarge it to fit the poster silhouette. Product detail openings instead pair a 582×544px illustrated panel with a 730×544px cream panel, lemon marker, 70px/0.94 product title and dark action. Launch campaigns can open with a full raspberry rounded poster and centered monumental typography.
-
-**Avoid:** Do not replace the shaped composition with a centered heading floating over an unbroken gradient; do not let the support pocket obscure the main color field or push actions below the first screen.
-
-**Text style:** `section-heading` — PP Neue Corp Compact 800 · 80px/1.1
-
-### Centered heading and proof strip
-
-**Observed:** An 80px/1.1 centered heading sits above a small outline action, with 32px separation within the heading group and 80px to content. Four Proof cards occupy a 1166px strip; the cream monochrome logo strip sits 16px below.
-
-**Transfer:** Use for quantified credibility, adoption or results. Shorten claims so the title remains a compact two-line block.
-
-**Text style:** `section-heading` — PP Neue Corp Compact 800 · 80px/1.1
-
-### Manifesto and alternating mechanisms
-
-**Observed:** A 189px/0.94 declaration spans the wide container before two Feature text card and illustration rows. The rows alternate narrow cream text and wider art, with 16px joins and a Gray halftone atmosphere behind the chapter. Major section padding is 200px above and 160px below.
-
-**Transfer:** Turn one core strategic advantage into a short declarative headline, then explain it through two concrete mechanisms rather than more abstract slogans.
-
-**Text style:** `manifesto` — PP Neue Corp Compact 800 · 189px/0.94
-
-### Category narrative pair
-
-**Observed:** A centered section title leads to a 420px category column beside a 730px Violet story panel. One expanded cream category exposes an icon, title and short description; inactive categories remain dotted capsule rows. The story uses 30px/1.5 sans text and proof marks near its bottom.
-
-**Transfer:** Organize several audiences or jobs-to-be-done around one substantial explanation per selection.
-
-### Editorial rail
-
-**Observed:** A left-aligned 80px title faces the Carousel control. Cream rounded cards form a horizontally clipped rail with raspberry-led thumbnail art, a small lemon category marker, compact bold title and date.
-
-**Transfer:** Use for fresh evidence, releases or stories; keep thumbnail art visually related to the poster and mechanism palette.
-
-### Audience conversion and endorsement
-
-**Observed:** Gray halftone atmosphere backs a centered 80px title, a joined row of three cream audience cards with raspberry social badges and 56px values, then the Newsletter panel. A separate endorsement grid continues the dotted ground.
-
-**Transfer:** Combine human or organizational proof with one clear continuing relationship action; replace audience totals with another verified proof format when necessary.
-
-### Shared modular ending
-
-**Observed:** All page types finish with 56px perimeter padding around a two-column assembly: a 664×285px Closing statement card on the left and a 648px right stack. Seven 79px raspberry social circles sit above a cream navigation-and-copyright panel, separated by a dotted horizontal rule. The gray printed atmosphere continues behind the entire assembly.
-
-**Transfer:** Keep the black promise panel and the social-over-utility stack as the signature closing device. Adapt destination count and text to the new organization.
-
-**Text style:** `compact-heading` — PP Neue Corp Compact 800 · 40px/1
-
-### Launch announcement and utility trio
-
-**Only for:** launch campaigns
-
-**Observed:** An raspberry poster with 32px corners sits within a narrow gray perimeter. Three centered announcement lines use 120px/0.94 black flanking text and a 300px/0.94 gray identifier. The next chapter opens with a 120px manifesto and three vertically staggered 395×520px utility cards, raspberry, lemon and violet, with 24px corners and 40px padding.
-
-**Transfer:** Reserve this louder treatment for a specific launch or announcement; let the identifier be short enough to carry the poster.
-
-**Text style:** `campaign-symbol` — PP Neue Corp Compact 800 · 300px/0.94
-
-### Launch explanation and reference
-
-**Only for:** launch campaigns
-
-**Observed:** Centered 80px explanation title and an 18px paragraph are flanked by outlined physical tokens, followed by a small black action. A Technical dark panel holds a large symbol illustration and two labeled identifier groups. The final acquisition group returns to the dotted gray ground with six monochrome destination marks arranged in paired cream plates.
-
-**Transfer:** Move from purpose to verification to availability. Use the dark reference panel for durable identifiers or specifications, then present trusted access destinations.
-
-### Product outcomes and preview
-
-**Only for:** product detail conversion sections
-
-**Observed:** A centered 80px title introduces a 938px column. A cream title bar connects to a four-outcome matrix with dotted internal rules; below it a large violet preview card holds a 48px title, a pale filled action, a secondary text action and the Device preview collage.
-
-**Transfer:** Summarize outcomes before offering a tangible preview; keep the interface subordinate to the bold outer composition.
-
-## Page flow
-
-**Storyline:** bold promise → credibility → mechanism chapters → practical outcomes → ongoing relationship or access → modular closing call
-
-### Broad platform marketing
-
-1. **Promise** — Shaped halftone opening with upper-left headline and lower-right actions.
-2. **Quantified proof** — Centered heading, raspberry metric row and monochrome marks.
-3. **Capability chapters** — Monumental declaration and alternating cream text with illustrated mechanisms.
-4. **Practical relevance** — Category selector paired with a violet narrative.
-5. **Fresh proof** — Editorial card rail.
-6. **Relationship and endorsement** — Dotted audience chapter, signup panel and endorsement plates.
-7. **Closing call** — Black statement card beside social discs and cream utility panel.
-
-**Transfer:** Use the broad-to-concrete progression while selecting proof appropriate to the new product.
-
-### Focused launch announcement
-
-1. **Announcement** — Raspberry typographic poster with an oversized central identifier.
-2. **Purpose** — Oversized statement and staggered colored utility cards.
-3. **Explanation** — Centered paragraph flanked by monochrome physical metaphors.
-4. **Verification** — Dark technical reference panel.
-5. **Access** — Paired cream destination plates on the dotted ground.
-6. **Closing call** — Shared modular ending.
-
-**Transfer:** Keep campaign saturation concentrated around the announcement and utility trio; use the same neutral closing grammar.
-
-### Single product explanation and preview
-
-1. **Promise** — Illustration and cream headline panel in a split opening.
-2. **Ecosystem proof** — Centered heading and a network of monochrome circular partner marks.
-3. **Mechanisms** — Large declaration and alternating illustrated feature pairs.
-4. **Practical benefits** — Three joined compact benefit cards.
-5. **Outcome and conversion** — Connected outcome matrix over a violet device preview card.
-6. **Closing call** — Shared modular ending.
-
-**Transfer:** Use the split opening when one tangible mechanism deserves immediate explanation; preserve the halftone vocabulary in later chapters.
+- **Screens**: the list, a person page and the tabs share one grid cell and push sideways. A deeper screen slides in from the right, the list and a shallower one from the left. The spring is 300 stiffness / 26 damping, slightly underdamped. Each screen keeps its scroll position; the first load doesn't slide.
+- **Tab bar**: slides 160% down on a person page (spring 420 / 38).
+- **Lists**: rows enter with a fade and 8px rise, leave with a fade and 0.96 scale, and reflow on Animate UI's `spring.reflow`. People and gifts keep one `layoutId`, so they glide between groups and from the shopping list into deliveries.
+- **Numbers**: `SlidingNumber` rolls the gifts-left count and the countdown. The countdown counts down from 24 to today in 0.6s. Advent days pop in one by one (25ms apart); the bar segments draw in from the left (120ms apart).
+- **Press**: `pop` grows actions to 1.04 with an action-colour glow on hover and squishes to 0.95 on press. Step buttons scale on tap with `spring.press`; tracker dots pop from 0.4 as they fill.
+- **Ambient loops**: presents float (5s), sparkles twinkle (2.6s), the tree sways (4.5s), today's advent day beats (2.2s), and snow falls in Christmas.
+- **Colour changes** take 0.1s (`cubic-bezier(0.44, 0, 0.56, 1)`); step capsules change fill over 0.2s.
+- **Reduced motion**: `ReducedMotionConfig` wraps the app, every CSS loop has `motion-reduce:animate-none`, `pop` stops scaling, snow is hidden, and counters jump to their value.
 
 ## Writing
 
-Confident, expansive and practical. Ambition is expressed in short declarative promises, then grounded in plain explanations of what the product enables.
-
-**Do not copy:** Do not reuse the reference site's brand or product names, token identifiers, logos, proprietary artwork, partner affiliations, performance claims, source metrics or quotations as claims for a different product. The examples below show the pattern only; write new copy for the new product.
-
-- **Addressing the reader:** Mostly product-led and declarative in headlines; supporting copy addresses developers or users as you and your. Imperative verbs drive actions and capability descriptions.
-- **Rhythm:** Headlines commonly use three to nine words with title-style capitalization. Large declarations can split into two terse sentences; support typically uses one to three sentences with concrete verbs.
-
-| Role | Pattern | Typical length | Examples of the pattern |
-| --- | --- | --- | --- |
-| Hero promise | Name a new category or arrival, not an abstract mission. | 5–8 words | “The Internet Of Chains Is Here” |
-| Manifesto | Two short statements with repetition or contrast. | 4–8 words | “More Is More. Go Horizontal.”<br>“Fuel everything. Built for purpose.” |
-| Feature headline | Benefit first, then a concrete contrast or objection removed. | 5–12 words | “Settlement In Seconds, Not Minutes. No Matter The Route.”<br>“No Integration Headaches. No Walled Gardens.” |
-| Supporting line | Specific action and result, with technical terms only where useful. | 12–35 words | “Enable zero fee gameplay & instant cross-chain asset transfers.” |
-| Primary action | Plain imperative plus destination or next step. | 2–5 words | “Explore Chains”<br>“Book A Call”<br>“Join The Waitlist” |
-
-**Words and phrasing to use:** built for; connect; enable; scale; power; everywhere; no headaches; next wave
-
-**Avoid:** synergy; revolutionary solution; unparalleled excellence; whimsical jokes; excessive exclamation marks
-
-**Rules:**
-
-- Let the largest statement describe a transformation; let the adjacent paragraph explain the mechanism.
-- Use contrast and parallel structure in feature titles without making every headline a slogan.
-- Attach each quantitative claim to a clear noun label.
-- Keep action labels literal and short.
+- Headings and actions are in Title Case in English ("Who Are You Buying For This Year?", "Needs An Idea", "Add A Recipient"); body lines are sentence case. Czech uses its own sentence case throughout.
+- Short and warm, never nagging: "Nothing left to buy. Go wrap something."
+- Recipient, not person: the list includes pets.
+- Money is in Kč with spaces between thousands (`cs-CZ` format) and no decimals shown.
 
 ## Do's and Don'ts
 
 ### Do
 
-- Use 80px/1.1 compact ultrabold for main section headings.
-- Keep the default canvas warm gray and large text panels cream.
-- Use 40px corners and 16px seams to make modular groups read as one assembly.
-- Preserve the chromatic-to-neutral halftone relationship across the opening and ending.
-- Place proof labels above 64px values, leaving a substantial vertical interval.
-- Keep feature art black and cream against flat raspberry or violet.
-- Retain dotted rules in controls and utility separations.
-- Finish with the black statement and social-over-utility closing assembly.
+- Use tokens, so all three themes work; check every change in Berry, Night and Christmas.
+- Keep one coloured block per screen area, with paper text on it.
+- Draw new icons as doodles in `naive.tsx`.
+- Keep touch targets at 44px or more, and actions within thumb reach above the tab bar.
+- Respect the safe areas on every edge.
 
 ### Don't
 
-- Do not use regular-weight display lettering just because the display cut is declared with a regular CSS weight.
-- Do not turn the whole ordinary landing page raspberry; reserve that all-over poster treatment for launch campaigns.
-- Do not apply shadows to every cream module; separation comes from fill and 16px seams.
-- Do not substitute glossy gradient spheres for the printed dots and outlined mechanisms.
-- Do not make buttons mildly rounded rectangles; use the full 800px capsule construction.
-- Do not put violet body text on raspberry panels; reverse core panel copy in warm white.
-- Do not apply letter spacing to every heading; normal tracking is the main display rule.
-- Do not turn the footer into a generic dark full-width link band.
-
-## Motion and responsive
-
-### Motion
-
-**Observed:**
-
-- Navigation visibly changes from a broad wordmark-led header to a centered compact capsule on scroll.
-- Declared link color transitions use 0.1s cubic-bezier(0.44,0,0.56,1). The signup field declares a 0.2s transition.
-- The opening contains video media; exact playback choreography is not defined here.
-
-**Transfer:**
-
-- Carry the wide-to-capsule navigation transformation into long pages.
-- Keep link color changes short and restrained so the print-like modules remain visually stable.
-
-**Unknown:**
-
-- Exact scroll thresholds, video timing and entry animation choreography.
-- Focus-visible and active treatments for primary actions.
-
-### Responsive
-
-**Observed:**
-
-- Declared width breakpoints cluster around 768px, 1000px, 1300px and 1600px.
-
-**Transfer:**
-
-- On narrow screens, preserve the shaped-poster idea with smaller stacked text pockets rather than squeezing the desktop line breaks.
-- Stack illustration/text pairs while keeping their saturated-versus-cream pairing; wrap proof rows and the closing assembly without losing their group identity.
-
-**Unknown:**
-
-- Exact mobile type sizes, gutters, navigation replacement and card ordering are not established.
-
-## How to use this guide
-
-1. Start from the Essentials and the first-screen recipe; where the guide offers variants, use the default named for a new marketing page.
-2. Plan the page before building: map your content onto the section recipes and page flow, then check the plan against the Do's and Don'ts.
-3. Build with the tokens and component specs; recreate signature graphics with their build recipes instead of generic decoration, and use the named font substitutes if a font is unavailable.
-4. Render the page at desktop and mobile widths, compare it with the Essentials and the Don'ts, and fix the differences before you finish.
-
-## How this app applies it
-
-The gift tracker is an app screen, not a launch page, so the recipes map onto its content like this:
-
-- **Fonts:** Barlow Condensed 800 (self-hosted, Fontsource) stands in for PP Neue Corp Compact; DM Sans Variable at 500 for everything else.
-- **Navigation:** none on the list screen (the app name is only a screen-reader heading); the stats open the page. On a person page a plain, non-sticky row: back, centered name, dots menu.
-- **Overview (replaces the full poster and the separate proof strip):** one solid violet progress card straight on the gray canvas: "Still To Buy" with a translucent days-left chip (to Christmas Eve), the gifts-left count huge in Barlow beside "gifts / for N people", then a rounded bar split home / on the way / to buy (paper at 100 / 45 / 15%) with a matching dot legend. Money sits in a quiet cream strip under it: "10 560 Kč spent" (wallet icon, ink amount, muted label), "4 470 Kč to go of 15 030 Kč" muted on the right (wrapping under on a phone), and a thin ink/45 meter of spent against planned. The person page closes with the same strip. Hidden when nothing has a price. Only an empty list gets a cream lead card ("Who Are You Buying For This Year?" + Add A Person).
-- **People list:** grouped by how much attention each person needs, like the person page, each heading with a muted count: "Needs An Idea" (Lightbulb, only when someone has no gifts yet), "Still To Buy For" (ShoppingBag), "Bought, On The Way" (Truck), "All Home" (PackageCheck). Every person is a 4:5 photo tile, two per line on a phone (4 on tablet, 6 on desktop): the photo fills it (or faint giant initials on black), and the name in Barlow plus one line of what is left sit on a dark bottom fade. The line names the next idea to buy (+N), what is on the way, "No ideas yet" or "All home". Needs An Idea tiles carry a round raspberry Plus in the corner that adds an idea in one tap. Waiting and finished tiles are grayscale at 55% opacity, back to full color on hover. The list never shows prices. A full-width dotted "Add A Person" capsule closes the list. People animate between groups.
-- **Person page (`#/p/<id>`):** the list tile grown into a full-bleed hero that starts at the very top of the screen: the person's photo runs edge to edge (square on phones, up to 30rem; 24rem tall on desktop) with square corners, their name centered in status-type Barlow on the dark bottom fade, and a light dark fade at the top. A row on the photo holds the back button and the dots menu (Edit, Remove) as round translucent-ink buttons with light icons. Scrolling slides the hero up until only that row is left; it then sticks to the top, so back and the menu are always in reach. The one name travels with the scroll: it rises and shrinks (to 24px) until it sits centered in the sticky row, while the photo blurs (up to 18px, slightly zoomed to hide soft edges). The page below is always at least a screen tall, so the hero can always fully collapse. Without a photo the hero is black with giant faint initials and a round camera button on the name's line, right side, that fades out on scroll and opens Edit. Below the hero there are no stat cards (they only repeated the section counts); the work follows straight away, ordered by importance: a cream "Ideas To Buy" panel (muted count, round raspberry Plus) with full gift rows (name, muted price and note, link); then, straight on the canvas, muted dense rows for "Bought, On The Way" and "Received" with no prices; last, the quiet Spent/Planned money strip. Gifts animate between the sections when their step changes. The person page lives to the right of the list: opening it pushes the list out to the left while the page slides in from the right (both screens, header included, move as one strip on a slightly underdamped spring); back reverses it, and each screen keeps its own scroll position.
-- **Step buttons:** each gift row has one round 44px button that shows what the tap does, not the current step: an idea gets a solid raspberry ShoppingBag ("Mark as bought", the task), a gift on the way a dotted muted PackageCheck ("Mark as received"); received gifts have no button. Stepping back happens in the gift sheet, whose step toggle keeps icon-and-word capsules (Idea dotted, Bought raspberry, Received violet).
-- **Background:** the whole app sits on the plain canvas color; no halftone or dot field anywhere.
-- **No closing assembly:** the app is single-user, so it ends after the people panels; adding a person lives in the navigation capsule.
-- **Icons:** Lucide everywhere. Single actions are round icon buttons with an aria-label: add person (UserPlus, raspberry), back (ArrowLeft, dotted), add idea (Plus, raspberry), delete gift (Trash2, dotted). Steps carry Lightbulb / Truck / PackageCheck, alone in the row step buttons and beside the word in the sheet toggle; stats carry ShoppingBag and PackageCheck, the money strip Wallet and Receipt.
-- **Corners:** every rounded corner is a squircle (`corner-shape: squircle`, set globally); only true circles (`rounded-full`: icon buttons, badges' dots, pips) stay round. Browsers without `corner-shape` fall back to plain rounding.
-- **Photos:** a person can have a photo, picked in the person sheet (dotted 80px square with a Camera icon; a dotted "Remove Photo" capsule once set). It is center-cropped to a 256px JPEG and stored with the person. It fills that person's tile on the list and the hero at the top of their page; without one, the black initials badge stays.
-- **Sheets:** cream bottom drawers with 40px top corners, dotted capsule inputs, raspberry primary and dotted secondary capsules.
-- **No isometric machinery:** the app has no mechanism to illustrate; halftone, color blocks and type carry it.
+- Don't add shadows to cards; separation comes from fill, the dashed Christmas edge and the 12–16px gaps.
+- Don't change an action's colour on hover (black vanished on the Night canvas); `pop` grows and glows instead.
+- Don't use mildly rounded rectangles for actions: they are full capsules.
+- Don't show prices on the list tiles, or anywhere at all with prices hidden.
+- Don't put violet text on raspberry, or any coloured text on a colour block.

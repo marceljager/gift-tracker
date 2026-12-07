@@ -81,17 +81,16 @@ There is no router: the screen comes from `location.hash` (`#/p/<id>`, `#/stats`
 ## Styling
 
 - Tailwind 4 with no config file: tokens, variants and utilities live in `src/index.css`.
-- **Colours only through tokens**: `ink`, `canvas`, `panel`, `paper`, `orange` (the action colour), `violet`, `gold`, `title`, `highlight`, `past`, `muted-foreground`, `destructive`. Each theme block (`:root` = Berry, `[data-theme="night"]`, `[data-theme="christmas"]`) sets their values. A new colour is a new token in all three. Raw hex appears only where the value must stay the same in every theme (the theme swatches in Settings, the presents around a done person).
+- **Colours only through the tokens** (DESIGN.md § Themes and colours; `orange` is the action colour in every theme). Each theme block (`:root` = Berry, `[data-theme="night"]`, `[data-theme="christmas"]`) sets their values, so a new colour is a new token in all three. Raw hex only where a value must stay the same in every theme.
 - Theme-specific styles use the `night:` and `christmas:` variants. The iPhone Duo run from the home screen uses `duo:`, `duo-open:` and `duo-closed:` (viewport ranges in `index.css`).
 - House utilities: `display` plus a size (`status-type`, `section-heading`, `stat-number`, `compact-heading`), `body-lead`, `capsule` (48px pill), `pop` (hover grow and glow for every coloured action), `dotted`, `rough` / `rough-sm` (the hand-drawn wobble), `scroll-fade`.
-- Every corner is a squircle (`corner-shape` is set globally). Nested radii stay concentric: outer = inner + padding.
 - Respect the safe areas: page padding uses `env(safe-area-inset-*)`, as the `wrap` class in `App.tsx` does.
 
 ## Motion and accessibility
 
 - Motion comes from `motion/react` and `@animate-ui/react`. Use the timing helpers (`useTempoTransition(spring.reflow)`, `transition.fade`) rather than new spring numbers. `ReducedMotionConfig` wraps the app. CSS loops need `motion-reduce:animate-none`.
 - A row that moves between groups keeps one `layoutId` (`person-<id>`, the gift id), so it glides to its new place. Keep it when you restructure a list.
-- Icon-only buttons need an `aria-label` from `t`. State goes through ARIA (`aria-pressed`, `aria-checked`, `aria-current`), not colour alone. Keep the global `:focus-visible` outline. Hit targets are at least 44px on touch rows.
+- Icon-only buttons need an `aria-label` from `t`. State goes through ARIA (`aria-pressed`, `aria-checked`, `aria-current`, `aria-expanded`), not colour alone. Keep the global `:focus-visible` outline (violet, 3px offset).
 - Sheet fields never autofocus: the keyboard opens only when a field is tapped. Only the rename-in-place field on the person page takes focus, because the tap asked for it.
 
 ## Tests
